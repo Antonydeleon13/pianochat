@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Piano Studio</title>
+
+    <!-- ICONO PARA PANTALLA DE INICIO -->
+    <!-- ICONO PARA PANTALLA DE INICIO -->
+    <link rel="icon" type="image/png" href="shark.png">
+    <link rel="apple-touch-icon" href="shark.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#000000">
+    <link rel="manifest" id="manifest-placeholder">
+
+    <style>
+        :root {
+            --bg-main: #0d1117;
+            --bg-secondary: #161b22;
+            --bg-tertiary: #21262d;
+            --accent: #2ea043;
+            --accent-hover: #3fb950;
+            --danger: #f85149;
+            --text-primary: #c9d1d9;
+            --text-muted: #8b949e;
+            --border: #30363d;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: #000000;
+            color: var(--text-primary);
+            height: 100dvh;
+            width: 100vw;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        /* --- BLOQUEO EN PC --- */
+        #pc-block-screen {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background-color: #000000;
+            color: #8b949e;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            text-align: center;
+            z-index: 9999;
+            padding: 20px;
+        }
+
+        #pc-block-screen h1 {
+            font-size: 1.5rem;
+            color: #c9d1d9;
+            margin-bottom: 8px;
+        }
+
+        /* --- PANTALLA NEGRA DE SEGURIDAD (3 TAP) --- */
+        #black-guard-screen {
+            position: fixed;
+            inset: 0;
+            background-color: #000000;
+            z-index: 2000;
+            display: flex;
+            width: 100vw;
+            height: 100dvh;
+        }
+
+        /* --- INTERFAZ DEL CHAT --- */
+        #app-container {
+            display: none;
+            flex-direction: column;
+            width: 100%;
+            height: 100dvh;
+            background: var(--bg-secondary);
+        }
+
+        header {
+            padding: 14px 16px;
+            background: var(--bg-tertiary);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 600;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            background: var(--accent);
+            border-radius: 50%;
+        }
+
+        .btn-small {
+            background: var(--bg-secondary);
+            color: var(--danger);
+            border: 1px solid rgba(248, 81, 73, 0.4);
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 0.78rem;
+            cursor: pointer;
+        }
+
+        #upload-status {
+            display: none;
+            background: #1f3a2e;
+            color: var(--accent-hover);
+            text-align: center;
+            font-size: 0.8rem;
+            padding: 6px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        #chat-messages {
+            flex: 1;
+            padding: 14px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .message {
+            max-width: 82%;
+            padding: 10px 12px;
+            border-radius: 14px;
+            font-size: 0.95rem;
+            word-break: break-word;
+            user-select: text;
+            animation: fadeIn 0.2s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .msg-sent {
+            align-self: flex-end;
+            background: #1f3a2e;
+            border: 1px solid #2ea04355;
+            border-bottom-right-radius: 4px;
+        }
+
+        .msg-received {
+            align-self: flex-start;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            border-bottom-left-radius: 4px;
+        }
+
+        .msg-media-img {
+            max-width: 100%;
+            max-height: 280px;
+            border-radius: 8px;
+            display: block;
+            cursor: pointer;
+        }
+
+        .msg-media-video {
+            width: 100%;
+            max-height: 280px;
+            border-radius: 8px;
+            display: block;
+            background: #000;
+        }
+
+        .msg-media-audio {
+            width: 220px;
+            max-width: 100%;
+            height: 36px;
+            display: block;
+        }
+
+        .msg-time {
+            font-size: 0.68rem;
+            color: var(--text-muted);
+            text-align: right;
+            margin-top: 4px;
+        }
+
+        /* --- BARRA INFERIOR --- */
+        .input-area {
+            padding: 10px 10px;
+            padding-bottom: max(10px, env(safe-area-inset-bottom));
+            background: var(--bg-tertiary);
+            border-top: 1px solid var(--border);
+            display: flex;
+            gap: 6px;
+            align-items: center;
+        }
+
+        #msg-input {
+            flex: 1;
+            min-width: 0;
+            background: var(--bg-main);
+            border: 1px solid var(--border);
+            color: var(--text-primary);
+            padding: 10px 14px;
+            border-radius: 20px;
+            outline: none;
+            font-size: 0.95rem;
+        }
+
+        .icon-btn {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            color: var(--text-primary);
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 1.05rem;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        .icon-btn.recording {
+            background: var(--danger);
+            border-color: var(--danger);
+            color: white;
+            animation: pulse 1.2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(248, 81, 73, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(248, 81, 73, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(248, 81, 73, 0); }
+        }
+
+        .send-btn {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: white;
+        }
+
+        #lightbox {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.94);
+            z-index: 3000;
+            justify-content: center;
+            align-items: center;
+            padding: 16px;
+        }
+
+        #lightbox img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- BLOQUEO EN PC -->
+    <div id="pc-block-screen">
+        <h1>No disponible</h1>
+        <p>Este contenido no está disponible en este dispositivo.</p>
+    </div>
+
+    <!-- PANTALLA NEGRA DE SEGURIDAD (3 TAP) -->
+    <div id="black-guard-screen"></div>
+
+    <!-- VISOR DE FOTOS -->
+    <div id="lightbox" onclick="this.style.display='none'">
+        <img id="lightbox-img" src="" alt="Vista previa">
+    </div>
+
+    <!-- CHAT PRINCIPAL -->
+    <div id="app-container">
+        <header>
+            <div class="header-title">
+                <span class="status-dot"></span>
+                <span>chat Privado</span>
+            </div>
+            <button class="btn-small" id="exit-btn">Salir</button>
+        </header>
+
+        <div id="upload-status">Subiendo archivo...</div>
+
+        <div id="chat-messages"></div>
+
+        <div class="input-area">
+            <input type="file" id="media-input" accept="image/*,video/*" style="display: none;">
+            <button id="media-btn" class="icon-btn" title="Enviar foto o video">📎</button>
+            <button id="record-btn" class="icon-btn" title="Grabar nota de voz">🎙️</button>
+            <input type="text" id="msg-input" placeholder="Escribe un mensaje...">
+            <button id="send-btn" class="icon-btn send-btn" title="Enviar">➤</button>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
+        import {
+            getFirestore,
+            collection,
+            addDoc,
+            onSnapshot,
+            query,
+            orderBy,
+            serverTimestamp
+        } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
+        import {
+            getStorage,
+            ref,
+            uploadBytes,
+            getDownloadURL
+        } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-storage.js";
+
+        // Configuración de Firebase
+        const firebaseConfig = {
+            apiKey: "AIzaSyAjpej4cQppF-K452QD3P9zbllNhasQetk",
+            authDomain: "piano-54b29.firebaseapp.com",
+            projectId: "piano-54b29",
+            storageBucket: "piano-54b29.firebasestorage.app",
+            messagingSenderId: "418049867525",
+            appId: "1:418049867525:web:1312a7b799c0d357d1c16c"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const storage = getStorage(app);
+        const messagesCol = collection(db, "private_chat");
+
+        // Identificador del dispositivo de ella
+        const CURRENT_USER = "ella";
+
+        // Manifiesto PWA apuntando a otro.html e icono.png
+        const manifest = {
+            name: "Piano Studio",
+            short_name: "Piano",
+            start_url: "./otro.html",
+            display: "standalone",
+            background_color: "#000000",
+            theme_color: "#000000",
+            icons: [
+                {
+                    src: new URL("shark.png", window.location.href).href,
+                    sizes: "192x192",
+                    type: "image/png"
+                },
+                {
+                    src: new URL("shark.png", window.location.href).href,
+                    sizes: "512x512",
+                    type: "image/png"
+                }
+            ]
+        };
+        const manifestBlob = new Blob([JSON.stringify(manifest)], { type: "application/json" });
+        document.getElementById("manifest-placeholder").setAttribute("href", URL.createObjectURL(manifestBlob));
+
+        // Bloqueo en PC
+        function checkDevice() {
+            const isMobileUA = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+            const isSmallScreen = window.innerWidth <= 850;
+            const isTouchDevice = navigator.maxTouchPoints > 0;
+
+            if (!isMobileUA && !isSmallScreen && !isTouchDevice) {
+                document.getElementById("pc-block-screen").style.display = "flex";
+                document.getElementById("black-guard-screen").style.display = "none";
+                document.getElementById("app-container").style.display = "none";
+                return false;
+            }
+            return true;
+        }
+
+        const blackGuardScreen = document.getElementById("black-guard-screen");
+        const appContainer = document.getElementById("app-container");
+        const chatContainer = document.getElementById("chat-messages");
+        const uploadStatus = document.getElementById("upload-status");
+
+        function showBlackGuard() {
+            if (!checkDevice()) return;
+            appContainer.style.display = "none";
+            blackGuardScreen.style.display = "block";
+        }
+
+        function openChat() {
+            if (!checkDevice()) return;
+            blackGuardScreen.style.display = "none";
+            appContainer.style.display = "flex";
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        if (checkDevice()) {
+            showBlackGuard();
+        }
+        window.addEventListener("resize", checkDevice);
+
+        // 3 toques en la pantalla negra para mostrar el chat
+        let tapCount = 0;
+        let tapTimer = null;
+
+        blackGuardScreen.addEventListener("click", () => {
+            tapCount++;
+            clearTimeout(tapTimer);
+            if (tapCount >= 3) {
+                tapCount = 0;
+                openChat();
+            } else {
+                tapTimer = setTimeout(() => {
+                    tapCount = 0;
+                }, 800);
+            }
+        });
+
+        document.getElementById("exit-btn").addEventListener("click", showBlackGuard);
+
+        document.addEventListener("visibilitychange", () => {
+            if (document.hidden && checkDevice()) {
+                showBlackGuard();
+            }
+        });
+
+        // Enviar texto
+        const msgInput = document.getElementById("msg-input");
+        const sendBtn = document.getElementById("send-btn");
+
+        async function sendTextMessage() {
+            const text = msgInput.value.trim();
+            if (!text) return;
+            msgInput.value = "";
+
+            await addDoc(messagesCol, {
+                type: "text",
+                sender: CURRENT_USER,
+                content: text,
+                createdAt: serverTimestamp()
+            });
+        }
+
+        sendBtn.addEventListener("click", sendTextMessage);
+        msgInput.addEventListener("keypress", (e) => {
+            if (e.key === "Enter") sendTextMessage();
+        });
+
+        // Enviar foto o video
+        const mediaBtn = document.getElementById("media-btn");
+        const mediaInput = document.getElementById("media-input");
+
+        mediaBtn.addEventListener("click", () => mediaInput.click());
+
+        mediaInput.addEventListener("change", async (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            mediaInput.value = "";
+
+            const isVideo = file.type.startsWith("video/");
+            const isImage = file.type.startsWith("image/");
+            if (!isVideo && !isImage) {
+                alert("Selecciona una foto o un video.");
+                return;
+            }
+
+            try {
+                uploadStatus.textContent = isVideo ? "Subiendo video..." : "Subiendo foto...";
+                uploadStatus.style.display = "block";
+
+                const safeName = `${Date.now()}_${file.name.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
+                const storageRef = ref(storage, `chat_media/${safeName}`);
+                await uploadBytes(storageRef, file);
+                const mediaUrl = await getDownloadURL(storageRef);
+
+                await addDoc(messagesCol, {
+                    type: isVideo ? "video" : "image",
+                    sender: CURRENT_USER,
+                    mediaUrl,
+                    createdAt: serverTimestamp()
+                });
+            } catch (err) {
+                alert("Error al subir archivo. Verifica las reglas de Firebase Storage.");
+            } finally {
+                uploadStatus.style.display = "none";
+            }
+        });
+
+        // Grabar y enviar nota de voz
+        const recordBtn = document.getElementById("record-btn");
+        let mediaRecorder = null;
+        let audioChunks = [];
+        let isRecording = false;
+
+        recordBtn.addEventListener("click", async () => {
+            if (!isRecording) {
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    mediaRecorder = new MediaRecorder(stream);
+                    audioChunks = [];
+
+                    mediaRecorder.ondataavailable = (e) => {
+                        if (e.data.size > 0) audioChunks.push(e.data);
+                    };
+
+                    mediaRecorder.onstop = async () => {
+                        stream.getTracks().forEach((track) => track.stop());
+                        const mimeType = mediaRecorder.mimeType || "audio/webm";
+                        const ext = mimeType.includes("mp4") ? "m4a" : "webm";
+                        const blob = new Blob(audioChunks, { type: mimeType });
+
+                        try {
+                            uploadStatus.textContent = "Enviando nota de voz...";
+                            uploadStatus.style.display = "block";
+
+                            const storageRef = ref(storage, `chat_media/voice_${Date.now()}.${ext}`);
+                            await uploadBytes(storageRef, blob);
+                            const mediaUrl = await getDownloadURL(storageRef);
+
+                            await addDoc(messagesCol, {
+                                type: "audio",
+                                sender: CURRENT_USER,
+                                mediaUrl,
+                                createdAt: serverTimestamp()
+                            });
+                        } catch (err) {
+                            alert("Error al enviar nota de voz. Verifica las reglas de Firebase Storage.");
+                        } finally {
+                            uploadStatus.style.display = "none";
+                        }
+                    };
+
+                    mediaRecorder.start();
+                    isRecording = true;
+                    recordBtn.classList.add("recording");
+                    recordBtn.textContent = "⏹️";
+                } catch {
+                    alert("No se pudo acceder al micrófono.");
+                }
+            } else {
+                mediaRecorder.stop();
+                isRecording = false;
+                recordBtn.classList.remove("recording");
+                recordBtn.textContent = "🎙️";
+            }
+        });
+
+        // Renderizado del historial en tiempo real
+        function formatTime(ts) {
+            if (!ts || !ts.toDate) return "";
+            const d = ts.toDate();
+            return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+        }
+
+        function renderMessages(docsList) {
+            chatContainer.innerHTML = "";
+
+            docsList.forEach((item) => {
+                const msg = item.data();
+                const isMine = msg.sender === CURRENT_USER;
+
+                const div = document.createElement("div");
+                div.className = `message ${isMine ? "msg-sent" : "msg-received"}`;
+
+                if (msg.type === "text") {
+                    const textEl = document.createElement("div");
+                    textEl.textContent = msg.content || "";
+                    div.appendChild(textEl);
+                } else if (msg.type === "image") {
+                    const img = document.createElement("img");
+                    img.src = msg.mediaUrl;
+                    img.className = "msg-media-img";
+                    img.loading = "lazy";
+                    img.addEventListener("click", () => {
+                        document.getElementById("lightbox-img").src = msg.mediaUrl;
+                        document.getElementById("lightbox").style.display = "flex";
+                    });
+                    div.appendChild(img);
+                } else if (msg.type === "video") {
+                    const video = document.createElement("video");
+                    video.src = msg.mediaUrl;
+                    video.className = "msg-media-video";
+                    video.controls = true;
+                    video.playsInline = true;
+                    video.preload = "metadata";
+                    div.appendChild(video);
+                } else if (msg.type === "audio") {
+                    const audio = document.createElement("audio");
+                    audio.src = msg.mediaUrl;
+                    audio.className = "msg-media-audio";
+                    audio.controls = true;
+                    audio.preload = "metadata";
+                    div.appendChild(audio);
+                }
+
+                const timeEl = document.createElement("div");
+                timeEl.className = "msg-time";
+                timeEl.textContent = formatTime(msg.createdAt);
+                div.appendChild(timeEl);
+
+                chatContainer.appendChild(div);
+            });
+
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        const q = query(messagesCol, orderBy("createdAt", "asc"));
+        onSnapshot(q, (snapshot) => {
+            renderMessages(snapshot.docs);
+        });
+
+        window.addEventListener("pagehide", () => {
+            if (checkDevice()) showBlackGuard();
+        });
+
+        window.addEventListener("pageshow", () => {
+            if (checkDevice()) showBlackGuard();
+        });
+    </script>
+</body>
+</html>
