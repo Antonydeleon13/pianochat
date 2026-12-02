@@ -289,6 +289,36 @@
             max-height: 100%;
             object-fit: contain;
         }
+
+
+        .typing-indicator {
+    display: none;
+    padding: 4px 16px 8px;
+    font-size: 0.78rem;
+    color: var(--accent-hover);
+    font-style: italic;
+}
+
+.msg-meta {
+    font-size: 0.68rem;
+    color: var(--text-muted);
+    text-align: right;
+    margin-top: 4px;
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 4px;
+}
+
+.msg-read-status {
+    font-size: 0.68rem;
+    color: var(--text-muted);
+}
+
+.msg-read-status.is-read {
+    color: var(--accent-hover);
+    font-weight: 600;
+}
     </style>
 </head>
 <body>
@@ -323,6 +353,8 @@
 
         <div id="chat-messages"></div>
 
+<div id="typing-indicator" class="typing-indicator">Escribiendo...</div>
+
         <div class="input-area">
             <input type="file" id="media-input" accept="image/*,video/*" style="display: none;">
             <button id="media-btn" class="icon-btn" title="Enviar foto o video" aria-label="Enviar foto o video">
@@ -353,7 +385,11 @@
         import {
             getFirestore,
             collection,
+            doc,
+            setDoc,
             addDoc,
+            updateDoc,
+            arrayUnion,
             onSnapshot,
             query,
             orderBy,
@@ -380,9 +416,11 @@
         const db = getFirestore(app);
         const storage = getStorage(app);
         const messagesCol = collection(db, "private_chat");
+        const typingCol = collection(db, "typing_status");
 
         // Identificador fijo de TU dispositivo (en el de ella será "ella")
         const CURRENT_USER = "yo";
+        const OTHER_USER = "ella";
 
         // Manifiesto PWA
         const manifest = {
@@ -421,9 +459,38 @@
         const appContainer = document.getElementById("app-container");
         const chatContainer = document.getElementById("chat-messages");
         const uploadStatus = document.getElementById("upload-status");
+        const typingIndicator = document.getElementById("typing-indicator");
+
+        let typingTimeout = null;
+        let lastTypingState = false;
+        let latestDocs = [];
+
+        async function setTypingStatus(isTyping) {
+            if (lastTypingState === isTyping) return;
+            lastTypingState = isTyping;
+            try {
+                await setDoc(
+                    doc(typingCol, CURRENT_USER),
+                    {
+                        user: CURRENT_USER,
+                        isTyping,
+                        updatedAt: serverTimestamp()
+                    },
+                    { merge: true }
+                );
+            } catch {
+                // Evita interrumpir el chat si falla una actualización de estado
+            }
+        }
+
+        function isChatVisible() {
+            return appContainer.style.display === "flex" && !document.hidden;
+        }
 
         function showDecoy() {
             if (!checkDevice()) return;
+            clearTimeout(typingTimeout);
+            setTypingStatus(false);
             appContainer.style.display = "none";
             decoyScreen.style.display = "flex";
         }
@@ -433,6 +500,7 @@
             decoyScreen.style.display = "none";
             appContainer.style.display = "flex";
             chatContainer.scrollTop = chatContainer.scrollHeight;
+            markIncomingMessagesAsRead(latestDocs);
         }
 
         if (checkDevice()) {
@@ -462,6 +530,8 @@
         document.addEventListener("visibilitychange", () => {
             if (document.hidden && checkDevice()) {
                 showDecoy();
+            } else if (isChatVisible()) {
+                markIncomingMessagesAsRead(latestDocs);
             }
         });
 
@@ -469,15 +539,32 @@
         const msgInput = document.getElementById("msg-input");
         const sendBtn = document.getElementById("send-btn");
 
+        msgInput.addEventListener("input", () => {
+            const hasText = msgInput.value.trim().length > 0;
+            if (!hasText) {
+                clearTimeout(typingTimeout);
+                setTypingStatus(false);
+                return;
+            }
+            setTypingStatus(true);
+            clearTimeout(typingTimeout);
+            typingTimeout = setTimeout(() => {
+                setTypingStatus(false);
+            }, 1400);
+        });
+
         async function sendTextMessage() {
             const text = msgInput.value.trim();
             if (!text) return;
             msgInput.value = "";
+            clearTimeout(typingTimeout);
+            await setTypingStatus(false);
 
             await addDoc(messagesCol, {
                 type: "text",
                 sender: CURRENT_USER,
                 content: text,
+                readBy: [CURRENT_USER],
                 createdAt: serverTimestamp()
             });
         }
@@ -493,39 +580,102 @@
 
         mediaBtn.addEventListener("click", () => mediaInput.click());
 
-        mediaInput.addEventListener("change", async (e) => {
-            const file = e.target.files[0];
-            if (!file) return;
-            mediaInput.value = "";
+        async function compressImageToWebp(file, maxDimension = 1280, quality = 0.78) {
+    const dataUrl = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error("No se pudo leer la imagen."));
+        reader.readAsDataURL(file);
+    });
 
-            const isVideo = file.type.startsWith("video/");
-            const isImage = file.type.startsWith("image/");
-            if (!isVideo && !isImage) {
-                alert("Selecciona una foto o un video.");
-                return;
-            }
+    const img = await new Promise((resolve, reject) => {
+        const image = new Image();
+        image.onload = () => resolve(image);
+        image.onerror = () => reject(new Error("No se pudo cargar la imagen."));
+        image.src = dataUrl;
+    });
 
-            try {
-                uploadStatus.textContent = isVideo ? "Subiendo video..." : "Subiendo foto...";
-                uploadStatus.style.display = "block";
+    let { width, height } = img;
+    if (width > maxDimension || height > maxDimension) {
+        if (width >= height) {
+            height = Math.round((height * maxDimension) / width);
+            width = maxDimension;
+        } else {
+            width = Math.round((width * maxDimension) / height);
+            height = maxDimension;
+        }
+    }
 
-                const safeName = `${Date.now()}_${file.name.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
-                const storageRef = ref(storage, `chat_media/${safeName}`);
-                await uploadBytes(storageRef, file);
-                const mediaUrl = await getDownloadURL(storageRef);
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
 
-                await addDoc(messagesCol, {
-                    type: isVideo ? "video" : "image",
-                    sender: CURRENT_USER,
-                    mediaUrl,
-                    createdAt: serverTimestamp()
-                });
-            } catch (err) {
-                alert("Error al subir archivo. Verifica las reglas de Firebase Storage.");
-            } finally {
-                uploadStatus.style.display = "none";
-            }
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(img, 0, 0, width, height);
+
+    const webpBlob = await new Promise((resolve) =>
+        canvas.toBlob((b) => resolve(b), "image/webp", quality)
+    );
+
+    if (webpBlob) {
+        return { blob: webpBlob, ext: "webp", mimeType: "image/webp" };
+    }
+
+    const jpegBlob = await new Promise((resolve) =>
+        canvas.toBlob((b) => resolve(b || file), "image/jpeg", quality)
+    );
+    return { blob: jpegBlob, ext: "jpg", mimeType: "image/jpeg" };
+}
+
+mediaInput.addEventListener("change", async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    mediaInput.value = "";
+
+    const isVideo = file.type.startsWith("video/");
+    const isImage = file.type.startsWith("image/");
+    if (!isVideo && !isImage) {
+        alert("Selecciona una foto o un video.");
+        return;
+    }
+
+    try {
+        let uploadBlob = file;
+        let ext = file.name.split(".").pop()?.toLowerCase() || (isVideo ? "mp4" : "jpg");
+        let contentType = file.type;
+
+        if (isImage) {
+            uploadStatus.textContent = "Comprimiendo y subiendo foto...";
+            uploadStatus.style.display = "block";
+            const compressed = await compressImageToWebp(file, 1280, 0.78);
+            uploadBlob = compressed.blob;
+            ext = compressed.ext;
+            contentType = compressed.mimeType;
+        } else {
+            uploadStatus.textContent = "Subiendo video...";
+            uploadStatus.style.display = "block";
+        }
+
+        const baseName = file.name.replace(/\.[^/.]+$/, "").replace(/[^a-zA-Z0-9_-]/g, "_");
+        const safeName = `${Date.now()}_${baseName}.${ext}`;
+        const storageRef = ref(storage, `chat_media/${safeName}`);
+
+        await uploadBytes(storageRef, uploadBlob, { contentType });
+        const mediaUrl = await getDownloadURL(storageRef);
+
+        await addDoc(messagesCol, {
+            type: isVideo ? "video" : "image",
+            sender: CURRENT_USER,
+            mediaUrl,
+            readBy: [CURRENT_USER],
+            createdAt: serverTimestamp()
         });
+    } catch (err) {
+        alert("Error al subir archivo. Verifica las reglas de Firebase Storage.");
+    } finally {
+        uploadStatus.style.display = "none";
+    }
+});
 
         // Grabar y enviar nota de voz (subida a Firebase Storage)
         const recordBtn = document.getElementById("record-btn");
@@ -562,6 +712,7 @@
                                 type: "audio",
                                 sender: CURRENT_USER,
                                 mediaUrl,
+                                readBy: [CURRENT_USER],
                                 createdAt: serverTimestamp()
                             });
                         } catch (err) {
@@ -593,12 +744,32 @@
             return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
         }
 
+        async function markIncomingMessagesAsRead(docsList) {
+            if (!isChatVisible()) return;
+
+            const unreadDocs = docsList.filter((item) => {
+                const msg = item.data();
+                const readBy = Array.isArray(msg.readBy) ? msg.readBy : [];
+                return msg.sender !== CURRENT_USER && !readBy.includes(CURRENT_USER);
+            });
+
+            await Promise.all(
+                unreadDocs.map((item) =>
+                    updateDoc(item.ref, {
+                        readBy: arrayUnion(CURRENT_USER)
+                    }).catch(() => {})
+                )
+            );
+        }
+
         function renderMessages(docsList) {
             chatContainer.innerHTML = "";
 
             docsList.forEach((item) => {
                 const msg = item.data();
                 const isMine = msg.sender === CURRENT_USER;
+                const readBy = Array.isArray(msg.readBy) ? msg.readBy : [];
+                const isReadByOther = readBy.includes(OTHER_USER);
 
                 const div = document.createElement("div");
                 div.className = `message ${isMine ? "msg-sent" : "msg-received"}`;
@@ -634,11 +805,22 @@
                     div.appendChild(audio);
                 }
 
-                const timeEl = document.createElement("div");
+                const metaEl = document.createElement("div");
+                metaEl.className = "msg-meta";
+
+                const timeEl = document.createElement("span");
                 timeEl.className = "msg-time";
                 timeEl.textContent = formatTime(msg.createdAt);
-                div.appendChild(timeEl);
+                metaEl.appendChild(timeEl);
 
+                if (isMine) {
+                    const readEl = document.createElement("span");
+                    readEl.className = `msg-read-status ${isReadByOther ? "is-read" : ""}`;
+                    readEl.textContent = isReadByOther ? "✓✓ Leído" : "✓";
+                    metaEl.appendChild(readEl);
+                }
+
+                div.appendChild(metaEl);
                 chatContainer.appendChild(div);
             });
 
@@ -647,7 +829,14 @@
 
         const q = query(messagesCol, orderBy("createdAt", "asc"));
         onSnapshot(q, (snapshot) => {
-            renderMessages(snapshot.docs);
+            latestDocs = snapshot.docs;
+            renderMessages(latestDocs);
+            markIncomingMessagesAsRead(latestDocs);
+        });
+
+        onSnapshot(doc(typingCol, OTHER_USER), (snap) => {
+            const data = snap.exists() ? snap.data() : null;
+            typingIndicator.style.display = data && data.isTyping ? "block" : "none";
         });
 
         window.addEventListener("pagehide", () => {
