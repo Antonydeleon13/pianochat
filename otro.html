@@ -365,6 +365,67 @@
     overflow: hidden;
     text-overflow: ellipsis;
 }
+
+.reaction-picker {
+    position: fixed;
+    display: none;
+    align-items: center;
+    gap: 6px;
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 6px 10px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+    z-index: 2500;
+}
+
+.reaction-option {
+    background: transparent;
+    border: none;
+    font-size: 1.25rem;
+    line-height: 1;
+    padding: 4px;
+    border-radius: 50%;
+    cursor: pointer;
+    transition: transform 0.14s ease, background 0.14s ease;
+}
+
+.reaction-option:active {
+    transform: scale(1.25);
+    background: rgba(255, 255, 255, 0.08);
+}
+
+.msg-reactions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 4px;
+}
+
+.reaction-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    font-size: 1rem;
+    line-height: 1.1;
+    padding: 0 2px;
+    border-radius: 0;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    cursor: pointer;
+    transition: transform 0.14s ease;
+}
+
+.reaction-pill:active {
+    transform: scale(1.25);
+}
+
+.reaction-pill.mine {
+    background: transparent;
+    border: none;
+}
+
     </style>
 </head>
 <body>
@@ -432,6 +493,15 @@
 </button>
         </div>
     </div>
+
+    <div id="reaction-picker" class="reaction-picker" role="menu" aria-label="Reaccionar al mensaje">
+    <button type="button" class="reaction-option" data-emoji="❤️">❤️</button>
+    <button type="button" class="reaction-option" data-emoji="😂">😂</button>
+    <button type="button" class="reaction-option" data-emoji="😮">😮</button>
+    <button type="button" class="reaction-option" data-emoji="😢">😢</button>
+    <button type="button" class="reaction-option" data-emoji="🙏🏽">🙏🏽</button>
+    
+</div>
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
@@ -857,43 +927,80 @@ mediaInput.addEventListener("change", async (e) => {
             div.appendChild(quoteBox);
         }
 
-        // Swipe hacia la derecha para responder (igual que WhatsApp)
-        let startX = 0;
-        let startY = 0;
-        let deltaX = 0;
-        let isSwiping = false;
+         // Swipe hacia la derecha para responder y pulsación larga para reaccionar
+let startX = 0;
+let startY = 0;
+let deltaX = 0;
+let isSwiping = false;
+let longPressTimer = null;
+let longPressTriggered = false;
 
-        div.addEventListener("touchstart", (e) => {
-            if (e.touches.length !== 1) return;
-            startX = e.touches[0].clientX;
-            startY = e.touches[0].clientY;
-            deltaX = 0;
-            isSwiping = false;
-            div.style.transition = "none";
-        }, { passive: true });
+function clearLongPress() {
+    clearTimeout(longPressTimer);
+    longPressTimer = null;
+}
 
-        div.addEventListener("touchmove", (e) => {
-            if (e.touches.length !== 1) return;
-            const dx = e.touches[0].clientX - startX;
-            const dy = e.touches[0].clientY - startY;
+div.addEventListener("touchstart", (e) => {
+    if (e.touches.length !== 1) return;
+    startX = e.touches[0].clientX;
+    startY = e.touches[0].clientY;
+    deltaX = 0;
+    isSwiping = false;
+    longPressTriggered = false;
+    div.style.transition = "none";
 
-            if (!isSwiping && Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) {
-                isSwiping = true;
-            }
-            if (isSwiping && dx > 0) {
-                deltaX = Math.min(dx, 75);
-                div.style.transform = `translateX(${deltaX}px)`;
-            }
-        }, { passive: true });
+    clearLongPress();
+    longPressTimer = setTimeout(() => {
+        if (!isSwiping) {
+            longPressTriggered = true;
+            if (navigator.vibrate) navigator.vibrate(25);
+            showReactionPicker(item.id, div);
+        }
+    }, 450);
+}, { passive: true });
 
-        div.addEventListener("touchend", () => {
-            div.style.transition = "transform 0.18s ease";
-            div.style.transform = "translateX(0px)";
-            if (isSwiping && deltaX >= 55) {
-                if (navigator.vibrate) navigator.vibrate(25);
-                setReplyTarget(item.id, msg);
-            }
-        });
+div.addEventListener("touchmove", (e) => {
+    if (e.touches.length !== 1) return;
+    const dx = e.touches[0].clientX - startX;
+    const dy = e.touches[0].clientY - startY;
+
+    if (Math.abs(dx) > 10 || Math.abs(dy) > 10) {
+        clearLongPress();
+    }
+
+    if (!isSwiping && Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) {
+        isSwiping = true;
+    }
+    if (isSwiping && dx > 0) {
+        deltaX = Math.min(dx, 75);
+        div.style.transform = `translateX(${deltaX}px)`;
+    }
+}, { passive: true });
+
+div.addEventListener("touchend", (e) => {
+    clearLongPress();
+    div.style.transition = "transform 0.18s ease";
+    div.style.transform = "translateX(0px)";
+    if (longPressTriggered) {
+        e.preventDefault();
+        return;
+    }
+    if (isSwiping && deltaX >= 55) {
+        if (navigator.vibrate) navigator.vibrate(25);
+        setReplyTarget(item.id, msg);
+    }
+});
+
+div.addEventListener("touchcancel", () => {
+    clearLongPress();
+    div.style.transition = "transform 0.18s ease";
+    div.style.transform = "translateX(0px)";
+});
+
+div.addEventListener("contextmenu", (e) => {
+    e.preventDefault();
+    showReactionPicker(item.id, div);
+});
 
         if (msg.type === "text") {
             const textEl = document.createElement("div");
@@ -940,6 +1047,40 @@ mediaInput.addEventListener("change", async (e) => {
             readEl.textContent = isReadByOther ? "✓✓ Leído" : "✓";
             metaEl.appendChild(readEl);
         }
+
+
+        const reactionsObj = (msg.reactions && typeof msg.reactions === "object") ? msg.reactions : {};
+const grouped = {};
+Object.entries(reactionsObj).forEach(([userId, emoji]) => {
+    if (!emoji) return;
+    if (!grouped[emoji]) grouped[emoji] = [];
+    grouped[emoji].push(userId);
+});
+
+const reactionEntries = Object.entries(grouped);
+if (reactionEntries.length > 0) {
+    const reactionsRow = document.createElement("div");
+    reactionsRow.className = "msg-reactions";
+
+    reactionEntries.forEach(([emoji, users]) => {
+        const pill = document.createElement("button");
+        pill.type = "button";
+        const iReacted = users.includes(CURRENT_USER);
+        pill.className = `reaction-pill ${iReacted ? "mine" : ""}`;
+        pill.textContent = users.length > 1 ? `${emoji} ${users.length}` : emoji;
+        pill.title = users.map((u) => (u === CURRENT_USER ? "Tú" : "Otro")).join(", ");
+        pill.addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            toggleMessageReaction(item.id, emoji);
+        });
+        reactionsRow.appendChild(pill);
+    });
+
+    div.appendChild(reactionsRow);
+}
+
+
+
 
         div.appendChild(metaEl);
         chatContainer.appendChild(div);
@@ -1002,6 +1143,77 @@ function clearReplyTarget() {
 }
 
 replyCancelBtn.addEventListener("click", clearReplyTarget);
+
+const REACTION_EMOJIS = ["❤️", "😂", "😮", "😢", "🙏🏽"];
+const reactionPicker = document.getElementById("reaction-picker");
+let activeReactionDocId = null;
+
+function hideReactionPicker() {
+    activeReactionDocId = null;
+    reactionPicker.style.display = "none";
+}
+
+function showReactionPicker(docId, anchorEl) {
+    activeReactionDocId = docId;
+    const rect = anchorEl.getBoundingClientRect();
+    reactionPicker.style.display = "flex";
+
+    const pickerRect = reactionPicker.getBoundingClientRect();
+    const margin = 12;
+    let left = rect.left + (rect.width / 2) - (pickerRect.width / 2);
+    left = Math.max(margin, Math.min(left, window.innerWidth - pickerRect.width - margin));
+
+    let top = rect.top - pickerRect.height - 8;
+    if (top < margin) {
+        top = Math.min(rect.bottom + 8, window.innerHeight - pickerRect.height - margin);
+    }
+
+    reactionPicker.style.left = `${left}px`;
+    reactionPicker.style.top = `${top}px`;
+}
+
+async function toggleMessageReaction(docId, emoji) {
+    const targetDoc = latestDocs.find((d) => d.id === docId);
+    if (!targetDoc) return;
+
+    const data = targetDoc.data() || {};
+    const currentReactions = (data.reactions && typeof data.reactions === "object")
+        ? { ...data.reactions }
+        : {};
+
+    if (currentReactions[CURRENT_USER] === emoji) {
+        delete currentReactions[CURRENT_USER];
+    } else {
+        currentReactions[CURRENT_USER] = emoji;
+    }
+
+    try {
+        await updateDoc(targetDoc.ref, { reactions: currentReactions });
+    } catch {
+        // Evita interrumpir el chat si falla la actualización
+    }
+}
+
+reactionPicker.addEventListener("click", async (e) => {
+    e.stopPropagation();
+    const btn = e.target.closest(".reaction-option");
+    if (!btn || !activeReactionDocId) return;
+    const emoji = btn.getAttribute("data-emoji");
+    const docId = activeReactionDocId;
+    hideReactionPicker();
+    await toggleMessageReaction(docId, emoji);
+});
+
+document.addEventListener("click", (e) => {
+    if (!reactionPicker.contains(e.target)) {
+        hideReactionPicker();
+    }
+});
+
+chatContainer.addEventListener("scroll", hideReactionPicker, { passive: true });
+
+
+
 
     </script>
 </body>
