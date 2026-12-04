@@ -6,26 +6,29 @@
     <title>Shark 4you</title>
 
     <!-- ICONO PARA PANTALLA DE INICIO -->
-    <!-- ICONO PARA PANTALLA DE INICIO -->
     <link rel="icon" type="image/png" href="shark.png">
     <link rel="apple-touch-icon" href="shark.png">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="mobile-web-app-capable" content="yes">
-    <meta name="theme-color" content="#000000">
+    <meta name="theme-color" content="#0b1118">
     <link rel="manifest" id="manifest-placeholder">
 
     <style>
         :root {
-            --bg-main: #0d1117;
-            --bg-secondary: #161b22;
-            --bg-tertiary: #21262d;
+            --bg-main: #090e14;
+            --bg-secondary: #101822;
+            --bg-tertiary: #172230;
+            --bg-elevated: #1e2c3d;
             --accent: #2ea043;
-            --accent-hover: #3fb950;
+            --accent-bright: #3fb950;
+            --accent-glow: rgba(46, 160, 67, 0.28);
             --danger: #f85149;
-            --text-primary: #c9d1d9;
+            --text-primary: #e6edf3;
+            --text-secondary: #b6c2cf;
             --text-muted: #8b949e;
-            --border: #30363d;
+            --border: rgba(148, 163, 184, 0.16);
+            --border-strong: rgba(148, 163, 184, 0.26);
         }
 
         * {
@@ -37,7 +40,7 @@
         }
 
         body {
-            background-color: #000000;
+            background: radial-gradient(circle at top, #132030 0%, #070b10 65%);
             color: var(--text-primary);
             height: 100dvh;
             width: 100vw;
@@ -50,8 +53,8 @@
             display: none;
             position: fixed;
             inset: 0;
-            background-color: #000000;
-            color: #8b949e;
+            background: radial-gradient(circle at center, #121b26 0%, #05080c 100%);
+            color: var(--text-muted);
             justify-content: center;
             align-items: center;
             flex-direction: column;
@@ -62,187 +65,230 @@
 
         #pc-block-screen h1 {
             font-size: 1.5rem;
-            color: #c9d1d9;
+            color: var(--text-primary);
             margin-bottom: 8px;
-        }
-
-        /* --- PANTALLA NEGRA DE SEGURIDAD (3 TAP) --- */
-        #black-guard-screen {
-            position: fixed;
-            inset: 0;
-            background-color: #000000;
-            z-index: 2000;
-            display: flex;
-            width: 100vw;
-            height: 100dvh;
         }
 
         /* --- INTERFAZ DEL CHAT --- */
         #app-container {
-            display: none;
+            display: flex;
             flex-direction: column;
             width: 100%;
             height: 100dvh;
-            background: var(--bg-secondary);
+            background:
+                radial-gradient(circle at 85% 12%, rgba(46, 160, 67, 0.09), transparent 42%),
+                radial-gradient(circle at 15% 88%, rgba(56, 139, 253, 0.08), transparent 45%),
+                linear-gradient(180deg, #0e1620 0%, #090e14 100%);
         }
 
         header {
-            padding: 14px 16px;
-            background: var(--bg-tertiary);
+            padding: 13px 16px;
+            background: linear-gradient(180deg, #1a2636 0%, #131c28 100%);
             border-bottom: 1px solid var(--border);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
             display: flex;
             justify-content: space-between;
             align-items: center;
+            z-index: 10;
         }
 
         .header-title {
             display: flex;
             align-items: center;
-            gap: 8px;
+            gap: 10px;
             font-weight: 600;
+            font-size: 1rem;
+            letter-spacing: 0.01em;
         }
 
         .status-dot {
-            width: 8px;
-            height: 8px;
-            background: var(--accent);
+            width: 9px;
+            height: 9px;
+            background: radial-gradient(circle at 30% 30%, #6ee787, var(--accent));
             border-radius: 50%;
+            box-shadow: 0 0 10px rgba(63, 185, 80, 0.75);
         }
 
         .btn-small {
-            background: var(--bg-secondary);
-            color: var(--danger);
-            border: 1px solid rgba(248, 81, 73, 0.4);
-            padding: 6px 12px;
-            border-radius: 6px;
+            background: linear-gradient(180deg, rgba(248, 81, 73, 0.16) 0%, rgba(248, 81, 73, 0.07) 100%);
+            color: #ff7b72;
+            border: 1px solid rgba(248, 81, 73, 0.38);
+            padding: 6px 13px;
+            border-radius: 999px;
             font-size: 0.78rem;
+            font-weight: 500;
             cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+            transition: transform 0.15s ease, background 0.15s ease;
+        }
+
+        .btn-small:active {
+            transform: scale(0.96);
         }
 
         #upload-status {
             display: none;
-            background: #1f3a2e;
-            color: var(--accent-hover);
+            background: linear-gradient(90deg, rgba(31, 58, 46, 0.92), rgba(22, 48, 38, 0.92));
+            color: #7ee787;
             text-align: center;
             font-size: 0.8rem;
-            padding: 6px;
-            border-bottom: 1px solid var(--border);
+            font-weight: 500;
+            padding: 7px 10px;
+            border-bottom: 1px solid rgba(63, 185, 80, 0.28);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
         }
 
         #chat-messages {
             flex: 1;
-            padding: 14px;
+            padding: 16px 14px 20px;
             overflow-y: auto;
             display: flex;
             flex-direction: column;
-            gap: 10px;
+            gap: 14px;
+            background-image:
+                radial-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 0);
+            background-size: 22px 22px;
         }
 
         .message {
+            position: relative;
             max-width: 82%;
-            padding: 10px 12px;
-            border-radius: 14px;
+            padding: 10px 13px 9px;
+            border-radius: 16px;
             font-size: 0.95rem;
+            line-height: 1.38;
             word-break: break-word;
             user-select: text;
             animation: fadeIn 0.2s ease;
         }
 
+        .message.has-reactions {
+            margin-bottom: 10px;
+            padding-bottom: 16px;
+        }
+
         @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(4px); }
+            from { opacity: 0; transform: translateY(5px); }
             to { opacity: 1; transform: translateY(0); }
         }
 
         .msg-sent {
             align-self: flex-end;
-            background: #1f3a2e;
-            border: 1px solid #2ea04355;
-            border-bottom-right-radius: 4px;
+            background: linear-gradient(145deg, #1f4735 0%, #153125 100%);
+            border: 1px solid rgba(86, 211, 100, 0.34);
+            border-bottom-right-radius: 5px;
+            box-shadow:
+                0 6px 16px rgba(0, 0, 0, 0.35),
+                inset 0 1px 0 rgba(255, 255, 255, 0.12);
         }
 
         .msg-received {
             align-self: flex-start;
-            background: var(--bg-tertiary);
-            border: 1px solid var(--border);
-            border-bottom-left-radius: 4px;
+            background: linear-gradient(145deg, #1d2938 0%, #141d29 100%);
+            border: 1px solid var(--border-strong);
+            border-bottom-left-radius: 5px;
+            box-shadow:
+                0 6px 16px rgba(0, 0, 0, 0.35),
+                inset 0 1px 0 rgba(255, 255, 255, 0.08);
         }
 
         .msg-media-img {
             max-width: 100%;
             max-height: 280px;
-            border-radius: 8px;
+            border-radius: 10px;
             display: block;
             cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
         }
 
         .msg-media-video {
             width: 100%;
             max-height: 280px;
-            border-radius: 8px;
+            border-radius: 10px;
             display: block;
             background: #000;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
         }
 
         .msg-media-audio {
-            width: 220px;
+            width: 224px;
             max-width: 100%;
             height: 36px;
             display: block;
+            border-radius: 999px;
         }
 
         .msg-time {
             font-size: 0.68rem;
             color: var(--text-muted);
             text-align: right;
-            margin-top: 4px;
         }
 
         /* --- BARRA INFERIOR --- */
         .input-area {
-            padding: 10px 10px;
-            padding-bottom: max(10px, env(safe-area-inset-bottom));
-            background: var(--bg-tertiary);
+            padding: 10px 11px;
+            padding-bottom: max(11px, env(safe-area-inset-bottom));
+            background: linear-gradient(180deg, #141d29 0%, #0f1620 100%);
             border-top: 1px solid var(--border);
+            box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.35);
             display: flex;
-            gap: 6px;
+            gap: 7px;
             align-items: center;
         }
 
         #msg-input {
             flex: 1;
             min-width: 0;
-            background: var(--bg-main);
-            border: 1px solid var(--border);
+            background: linear-gradient(180deg, #0b1118 0%, #101823 100%);
+            border: 1px solid var(--border-strong);
             color: var(--text-primary);
-            padding: 10px 14px;
-            border-radius: 20px;
+            padding: 10px 15px;
+            border-radius: 22px;
             outline: none;
             font-size: 0.95rem;
+            box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.45);
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        #msg-input:focus {
+            border-color: rgba(63, 185, 80, 0.55);
+            box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.45), 0 0 0 3px rgba(46, 160, 67, 0.14);
+        }
+
+        #msg-input::placeholder {
+            color: var(--text-muted);
         }
 
         .icon-btn {
-    background: var(--bg-secondary);
-    border: 1px solid var(--border);
-    color: var(--text-primary);
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    cursor: pointer;
-    flex-shrink: 0;
-}
+            background: linear-gradient(145deg, #1d2938 0%, #131c27 100%);
+            border: 1px solid var(--border-strong);
+            color: var(--text-secondary);
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            flex-shrink: 0;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+            transition: transform 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+        }
 
-.icon-btn svg {
-    width: 18px;
-    height: 18px;
-    display: block;
-    pointer-events: none;
-}
+        .icon-btn:active {
+            transform: scale(0.94);
+        }
+
+        .icon-btn svg {
+            width: 18px;
+            height: 18px;
+            display: block;
+            pointer-events: none;
+        }
+
         .icon-btn.recording {
-            background: var(--danger);
-            border-color: var(--danger);
+            background: linear-gradient(145deg, #ff6b63 0%, var(--danger) 100%);
+            border-color: rgba(255, 123, 114, 0.7);
             color: white;
             animation: pulse 1.2s infinite;
         }
@@ -254,16 +300,18 @@
         }
 
         .send-btn {
-            background: var(--accent);
-            border-color: var(--accent);
+            background: linear-gradient(145deg, #38b850 0%, #238636 100%);
+            border-color: rgba(126, 231, 135, 0.45);
             color: white;
+            box-shadow: 0 4px 14px var(--accent-glow), inset 0 1px 0 rgba(255, 255, 255, 0.25);
         }
 
         #lightbox {
             display: none;
             position: fixed;
             inset: 0;
-            background: rgba(0, 0, 0, 0.94);
+            background: rgba(2, 6, 11, 0.95);
+            backdrop-filter: blur(6px);
             z-index: 3000;
             justify-content: center;
             align-items: center;
@@ -274,158 +322,192 @@
             max-width: 100%;
             max-height: 100%;
             object-fit: contain;
+            border-radius: 10px;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
         }
 
         .typing-indicator {
-    display: none;
-    padding: 4px 16px 8px;
-    font-size: 0.78rem;
-    color: var(--accent-hover);
-    font-style: italic;
-}
+            display: none;
+            padding: 5px 16px 8px;
+            font-size: 0.78rem;
+            color: #7ee787;
+            font-style: italic;
+            background: linear-gradient(180deg, transparent 0%, rgba(15, 22, 32, 0.85) 100%);
+        }
 
-.msg-meta {
-    font-size: 0.68rem;
-    color: var(--text-muted);
-    text-align: right;
-    margin-top: 4px;
-    display: flex;
-    justify-content: flex-end;
-    align-items: center;
-    gap: 4px;
-}
+        .msg-meta {
+            font-size: 0.68rem;
+            color: var(--text-muted);
+            text-align: right;
+            margin-top: 5px;
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            gap: 5px;
+        }
 
-.msg-read-status {
-    font-size: 0.68rem;
-    color: var(--text-muted);
-}
+        .msg-read-status {
+            font-size: 0.68rem;
+            color: var(--text-muted);
+        }
 
-.msg-read-status.is-read {
-    color: var(--accent-hover);
-    font-weight: 600;
-}
+        .msg-read-status.is-read {
+            color: #6ee787;
+            font-weight: 600;
+        }
 
-.reply-preview-bar {
-    display: none;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    padding: 8px 12px;
-    background: var(--bg-tertiary);
-    border-top: 1px solid var(--border);
-    border-left: 3px solid var(--accent);
-}
+        .reply-preview-bar {
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 8px 13px;
+            background: linear-gradient(180deg, #182332 0%, #121a26 100%);
+            border-top: 1px solid var(--border);
+            border-left: 3px solid var(--accent-bright);
+        }
 
-.reply-preview-info {
-    min-width: 0;
-    flex: 1;
-}
+        .reply-preview-info {
+            min-width: 0;
+            flex: 1;
+        }
 
-.reply-preview-author {
-    font-size: 0.74rem;
-    font-weight: 600;
-    color: var(--accent-hover);
-}
+        .reply-preview-author {
+            font-size: 0.74rem;
+            font-weight: 600;
+            color: #7ee787;
+        }
 
-.reply-preview-text {
-    font-size: 0.8rem;
-    color: var(--text-muted);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
+        .reply-preview-text {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
 
-.reply-cancel-btn {
-    background: transparent;
-    border: none;
-    color: var(--text-muted);
-    font-size: 1rem;
-    cursor: pointer;
-    padding: 4px 6px;
-}
+        .reply-cancel-btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border);
+            border-radius: 50%;
+            width: 26px;
+            height: 26px;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
 
-.msg-quoted-box {
-    background: rgba(0, 0, 0, 0.28);
-    border-left: 3px solid var(--accent);
-    border-radius: 6px;
-    padding: 5px 8px;
-    margin-bottom: 6px;
-    font-size: 0.78rem;
-}
+        .msg-quoted-box {
+            background: linear-gradient(145deg, rgba(0, 0, 0, 0.34) 0%, rgba(255, 255, 255, 0.03) 100%);
+            border-left: 3px solid var(--accent-bright);
+            border-radius: 8px;
+            padding: 6px 9px;
+            margin-bottom: 7px;
+            font-size: 0.78rem;
+        }
 
-.msg-quoted-author {
-    font-weight: 600;
-    color: var(--accent-hover);
-    margin-bottom: 2px;
-}
+        .msg-quoted-author {
+            font-weight: 600;
+            color: #7ee787;
+            margin-bottom: 2px;
+        }
 
-.msg-quoted-text {
-    color: var(--text-muted);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
+        .msg-quoted-text {
+            color: var(--text-secondary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
 
-.reaction-picker {
-    position: fixed;
-    display: none;
-    align-items: center;
-    gap: 6px;
-    background: var(--bg-tertiary);
-    border: 1px solid var(--border);
-    border-radius: 999px;
-    padding: 6px 10px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
-    z-index: 2500;
-}
+        /* Picker flotante de reacciones */
+        .reaction-picker {
+            position: fixed;
+            display: none;
+            align-items: center;
+            gap: 6px;
+            background: linear-gradient(160deg, #223042 0%, #151e2b 100%);
+            border: 1px solid var(--border-strong);
+            border-radius: 999px;
+            padding: 6px 11px;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+            z-index: 2500;
+        }
 
-.reaction-option {
-    background: transparent;
-    border: none;
-    font-size: 1.25rem;
-    line-height: 1;
-    padding: 4px;
-    border-radius: 50%;
-    cursor: pointer;
-    transition: transform 0.14s ease, background 0.14s ease;
-}
+        .reaction-option {
+            background: transparent;
+            border: none;
+            font-size: 1.25rem;
+            line-height: 1;
+            padding: 5px;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: transform 0.14s ease, background 0.14s ease;
+        }
 
-.reaction-option:active {
-    transform: scale(1.25);
-    background: rgba(255, 255, 255, 0.08);
-}
+        .reaction-option:active {
+            transform: scale(1.28);
+            background: rgba(255, 255, 255, 0.12);
+        }
 
-.msg-reactions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-    margin-top: 4px;
-}
+        /* Reacciones tipo burbuja flotante estilo WhatsApp */
+        .msg-reactions {
+            position: absolute;
+            bottom: -11px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 4px;
+            z-index: 3;
+        }
 
-.reaction-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 2px;
-    font-size: 1rem;
-    line-height: 1.1;
-    padding: 0 2px;
-    border-radius: 0;
-    background: transparent;
-    border: none;
-    box-shadow: none;
-    cursor: pointer;
-    transition: transform 0.14s ease;
-}
+        .msg-sent .msg-reactions {
+            right: 10px;
+            justify-content: flex-end;
+        }
 
-.reaction-pill:active {
-    transform: scale(1.25);
-}
+        .msg-received .msg-reactions {
+            left: 10px;
+            justify-content: flex-start;
+        }
 
-.reaction-pill.mine {
-    background: transparent;
-    border: none;
-}
+        .reaction-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            font-size: 0.86rem;
+            line-height: 1;
+            padding: 3px 7px;
+            border-radius: 999px;
+            background: linear-gradient(145deg, #212f41 0%, #151e2b 100%);
+            border: 1.5px solid #0d1520;
+            color: var(--text-primary);
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+            cursor: pointer;
+            transition: transform 0.14s ease, border-color 0.14s ease;
+        }
 
+        .reaction-pill:active {
+            transform: scale(1.18);
+        }
+
+        .reaction-pill.mine {
+            background: linear-gradient(145deg, #234f3b 0%, #163326 100%);
+            border-color: rgba(110, 231, 135, 0.55);
+            box-shadow: 0 4px 12px rgba(46, 160, 67, 0.28);
+        }
+
+        .reaction-count {
+            font-size: 0.72rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+
+        .reaction-pill.mine .reaction-count {
+            color: #9be9a8;
+        }
     </style>
 </head>
 <body>
@@ -435,9 +517,6 @@
         <h1>No disponible</h1>
         <p>Este contenido no está disponible en este dispositivo.</p>
     </div>
-
-    <!-- PANTALLA NEGRA DE SEGURIDAD (3 TAP) -->
-    <div id="black-guard-screen"></div>
 
     <!-- VISOR DE FOTOS -->
     <div id="lightbox" onclick="this.style.display='none'">
@@ -461,47 +540,45 @@
         <div id="typing-indicator" class="typing-indicator">Escribiendo...</div>
 
         <div id="reply-preview-bar" class="reply-preview-bar">
-    <div class="reply-preview-info">
-        <div id="reply-preview-author" class="reply-preview-author"></div>
-        <div id="reply-preview-text" class="reply-preview-text"></div>
-    </div>
-    <button id="reply-cancel-btn" class="reply-cancel-btn" type="button" aria-label="Cancelar respuesta">✕</button>
-</div>
-
+            <div class="reply-preview-info">
+                <div id="reply-preview-author" class="reply-preview-author"></div>
+                <div id="reply-preview-text" class="reply-preview-text"></div>
+            </div>
+            <button id="reply-cancel-btn" class="reply-cancel-btn" type="button" aria-label="Cancelar respuesta">✕</button>
+        </div>
 
         <div class="input-area">
             <input type="file" id="media-input" accept="image/*,video/*" style="display: none;">
             <button id="media-btn" class="icon-btn" title="Enviar foto o video" aria-label="Enviar foto o video">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path>
-    </svg>
-</button>
-<button id="record-btn" class="icon-btn" title="Grabar nota de voz" aria-label="Grabar nota de voz">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <rect x="9" y="2" width="6" height="12" rx="3"></rect>
-        <path d="M5 10a7 7 0 0 0 14 0"></path>
-        <line x1="12" y1="17" x2="12" y2="22"></line>
-        <line x1="8" y1="22" x2="16" y2="22"></line>
-    </svg>
-</button>
-<input type="text" id="msg-input" placeholder="Escribe un mensaje...">
-<button id="send-btn" class="icon-btn send-btn" title="Enviar" aria-label="Enviar">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <line x1="22" y1="2" x2="11" y2="13"></line>
-        <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
-    </svg>
-</button>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path>
+                </svg>
+            </button>
+            <button id="record-btn" class="icon-btn" title="Grabar nota de voz" aria-label="Grabar nota de voz">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="9" y="2" width="6" height="12" rx="3"></rect>
+                    <path d="M5 10a7 7 0 0 0 14 0"></path>
+                    <line x1="12" y1="17" x2="12" y2="22"></line>
+                    <line x1="8" y1="22" x2="16" y2="22"></line>
+                </svg>
+            </button>
+            <input type="text" id="msg-input" placeholder="Escribe un mensaje...">
+            <button id="send-btn" class="icon-btn send-btn" title="Enviar" aria-label="Enviar">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="22" y1="2" x2="11" y2="13"></line>
+                    <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                </svg>
+            </button>
         </div>
     </div>
 
     <div id="reaction-picker" class="reaction-picker" role="menu" aria-label="Reaccionar al mensaje">
-    <button type="button" class="reaction-option" data-emoji="❤️">❤️</button>
-    <button type="button" class="reaction-option" data-emoji="😂">😂</button>
-    <button type="button" class="reaction-option" data-emoji="😮">😮</button>
-    <button type="button" class="reaction-option" data-emoji="😢">😢</button>
-    <button type="button" class="reaction-option" data-emoji="🙏🏽">🙏🏽</button>
-    
-</div>
+        <button type="button" class="reaction-option" data-emoji="❤️">❤️</button>
+        <button type="button" class="reaction-option" data-emoji="😂">😂</button>
+        <button type="button" class="reaction-option" data-emoji="😮">😮</button>
+        <button type="button" class="reaction-option" data-emoji="😢">😢</button>
+        <button type="button" class="reaction-option" data-emoji="🙏🏽">🙏🏽</button>
+    </div>
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
@@ -548,11 +625,11 @@
         // Manifiesto PWA apuntando a otro.html e icono.png
         const manifest = {
             name: "Shark 4You",
-    short_name: "Shark 4You",
+            short_name: "Shark 4You",
             start_url: "./otro.html",
             display: "standalone",
-            background_color: "#000000",
-            theme_color: "#000000",
+            background_color: "#0b1118",
+            theme_color: "#0b1118",
             icons: [
                 {
                     src: new URL("shark.png", window.location.href).href,
@@ -577,14 +654,12 @@
 
             if (!isMobileUA && !isSmallScreen && !isTouchDevice) {
                 document.getElementById("pc-block-screen").style.display = "flex";
-                document.getElementById("black-guard-screen").style.display = "none";
                 document.getElementById("app-container").style.display = "none";
                 return false;
             }
             return true;
         }
 
-        const blackGuardScreen = document.getElementById("black-guard-screen");
         const appContainer = document.getElementById("app-container");
         const chatContainer = document.getElementById("chat-messages");
         const uploadStatus = document.getElementById("upload-status");
@@ -613,52 +688,29 @@
         }
 
         function isChatVisible() {
-            return appContainer.style.display === "flex" && !document.hidden;
-        }
-
-        function showBlackGuard() {
-            if (!checkDevice()) return;
-            clearTimeout(typingTimeout);
-            setTypingStatus(false);
-            appContainer.style.display = "none";
-            blackGuardScreen.style.display = "block";
-        }
-
-        function openChat() {
-            if (!checkDevice()) return;
-            blackGuardScreen.style.display = "none";
-            appContainer.style.display = "flex";
-            chatContainer.scrollTop = chatContainer.scrollHeight;
-            markIncomingMessagesAsRead(latestDocs);
+            return appContainer.style.display !== "none" && !document.hidden;
         }
 
         if (checkDevice()) {
-            showBlackGuard();
+            appContainer.style.display = "flex";
+            markIncomingMessagesAsRead(latestDocs);
         }
         window.addEventListener("resize", checkDevice);
 
-        // 3 toques en la pantalla negra para mostrar el chat
-        let tapCount = 0;
-        let tapTimer = null;
-
-        blackGuardScreen.addEventListener("click", () => {
-            tapCount++;
-            clearTimeout(tapTimer);
-            if (tapCount >= 3) {
-                tapCount = 0;
-                openChat();
+        document.getElementById("exit-btn").addEventListener("click", () => {
+            clearTimeout(typingTimeout);
+            setTypingStatus(false);
+            if (window.history.length > 1) {
+                window.history.back();
             } else {
-                tapTimer = setTimeout(() => {
-                    tapCount = 0;
-                }, 800);
+                window.location.href = "about:blank";
             }
         });
 
-        document.getElementById("exit-btn").addEventListener("click", showBlackGuard);
-
         document.addEventListener("visibilitychange", () => {
-            if (document.hidden && checkDevice()) {
-                showBlackGuard();
+            if (document.hidden) {
+                clearTimeout(typingTimeout);
+                setTypingStatus(false);
             } else if (isChatVisible()) {
                 markIncomingMessagesAsRead(latestDocs);
             }
@@ -683,27 +735,27 @@
         });
 
         async function sendTextMessage() {
-    const text = msgInput.value.trim();
-    if (!text) return;
-    msgInput.value = "";
-    clearTimeout(typingTimeout);
-    await setTypingStatus(false);
+            const text = msgInput.value.trim();
+            if (!text) return;
+            msgInput.value = "";
+            clearTimeout(typingTimeout);
+            await setTypingStatus(false);
 
-    const payload = {
-        type: "text",
-        sender: CURRENT_USER,
-        content: text,
-        readBy: [CURRENT_USER],
-        createdAt: serverTimestamp()
-    };
+            const payload = {
+                type: "text",
+                sender: CURRENT_USER,
+                content: text,
+                readBy: [CURRENT_USER],
+                createdAt: serverTimestamp()
+            };
 
-    if (replyingTo) {
-        payload.replyTo = replyingTo;
-        clearReplyTarget();
-    }
+            if (replyingTo) {
+                payload.replyTo = replyingTo;
+                clearReplyTarget();
+            }
 
-    await addDoc(messagesCol, payload);
-}
+            await addDoc(messagesCol, payload);
+        }
 
         sendBtn.addEventListener("click", sendTextMessage);
         msgInput.addEventListener("keypress", (e) => {
@@ -717,101 +769,101 @@
         mediaBtn.addEventListener("click", () => mediaInput.click());
 
         async function compressImageToWebp(file, maxDimension = 1280, quality = 0.78) {
-    const dataUrl = await new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result);
-        reader.onerror = () => reject(new Error("No se pudo leer la imagen."));
-        reader.readAsDataURL(file);
-    });
+            const dataUrl = await new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = () => reject(new Error("No se pudo leer la imagen."));
+                reader.readAsDataURL(file);
+            });
 
-    const img = await new Promise((resolve, reject) => {
-        const image = new Image();
-        image.onload = () => resolve(image);
-        image.onerror = () => reject(new Error("No se pudo cargar la imagen."));
-        image.src = dataUrl;
-    });
+            const img = await new Promise((resolve, reject) => {
+                const image = new Image();
+                image.onload = () => resolve(image);
+                image.onerror = () => reject(new Error("No se pudo cargar la imagen."));
+                image.src = dataUrl;
+            });
 
-    let { width, height } = img;
-    if (width > maxDimension || height > maxDimension) {
-        if (width >= height) {
-            height = Math.round((height * maxDimension) / width);
-            width = maxDimension;
-        } else {
-            width = Math.round((width * maxDimension) / height);
-            height = maxDimension;
-        }
-    }
+            let { width, height } = img;
+            if (width > maxDimension || height > maxDimension) {
+                if (width >= height) {
+                    height = Math.round((height * maxDimension) / width);
+                    width = maxDimension;
+                } else {
+                    width = Math.round((width * maxDimension) / height);
+                    height = maxDimension;
+                }
+            }
 
-    const canvas = document.createElement("canvas");
-    canvas.width = width;
-    canvas.height = height;
+            const canvas = document.createElement("canvas");
+            canvas.width = width;
+            canvas.height = height;
 
-    const ctx = canvas.getContext("2d");
-    ctx.drawImage(img, 0, 0, width, height);
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, width, height);
 
-    const webpBlob = await new Promise((resolve) =>
-        canvas.toBlob((b) => resolve(b), "image/webp", quality)
-    );
+            const webpBlob = await new Promise((resolve) =>
+                canvas.toBlob((b) => resolve(b), "image/webp", quality)
+            );
 
-    if (webpBlob) {
-        return { blob: webpBlob, ext: "webp", mimeType: "image/webp" };
-    }
+            if (webpBlob) {
+                return { blob: webpBlob, ext: "webp", mimeType: "image/webp" };
+            }
 
-    const jpegBlob = await new Promise((resolve) =>
-        canvas.toBlob((b) => resolve(b || file), "image/jpeg", quality)
-    );
-    return { blob: jpegBlob, ext: "jpg", mimeType: "image/jpeg" };
-}
-
-mediaInput.addEventListener("change", async (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    mediaInput.value = "";
-
-    const isVideo = file.type.startsWith("video/");
-    const isImage = file.type.startsWith("image/");
-    if (!isVideo && !isImage) {
-        alert("Selecciona una foto o un video.");
-        return;
-    }
-
-    try {
-        let uploadBlob = file;
-        let ext = file.name.split(".").pop()?.toLowerCase() || (isVideo ? "mp4" : "jpg");
-        let contentType = file.type;
-
-        if (isImage) {
-            uploadStatus.textContent = "Comprimiendo y subiendo foto...";
-            uploadStatus.style.display = "block";
-            const compressed = await compressImageToWebp(file, 1280, 0.78);
-            uploadBlob = compressed.blob;
-            ext = compressed.ext;
-            contentType = compressed.mimeType;
-        } else {
-            uploadStatus.textContent = "Subiendo video...";
-            uploadStatus.style.display = "block";
+            const jpegBlob = await new Promise((resolve) =>
+                canvas.toBlob((b) => resolve(b || file), "image/jpeg", quality)
+            );
+            return { blob: jpegBlob, ext: "jpg", mimeType: "image/jpeg" };
         }
 
-        const baseName = file.name.replace(/\.[^/.]+$/, "").replace(/[^a-zA-Z0-9_-]/g, "_");
-        const safeName = `${Date.now()}_${baseName}.${ext}`;
-        const storageRef = ref(storage, `chat_media/${safeName}`);
+        mediaInput.addEventListener("change", async (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            mediaInput.value = "";
 
-        await uploadBytes(storageRef, uploadBlob, { contentType });
-        const mediaUrl = await getDownloadURL(storageRef);
+            const isVideo = file.type.startsWith("video/");
+            const isImage = file.type.startsWith("image/");
+            if (!isVideo && !isImage) {
+                alert("Selecciona una foto o un video.");
+                return;
+            }
 
-        await addDoc(messagesCol, {
-            type: isVideo ? "video" : "image",
-            sender: CURRENT_USER,
-            mediaUrl,
-            readBy: [CURRENT_USER],
-            createdAt: serverTimestamp()
+            try {
+                let uploadBlob = file;
+                let ext = file.name.split(".").pop()?.toLowerCase() || (isVideo ? "mp4" : "jpg");
+                let contentType = file.type;
+
+                if (isImage) {
+                    uploadStatus.textContent = "Comprimiendo y subiendo foto...";
+                    uploadStatus.style.display = "block";
+                    const compressed = await compressImageToWebp(file, 1280, 0.78);
+                    uploadBlob = compressed.blob;
+                    ext = compressed.ext;
+                    contentType = compressed.mimeType;
+                } else {
+                    uploadStatus.textContent = "Subiendo video...";
+                    uploadStatus.style.display = "block";
+                }
+
+                const baseName = file.name.replace(/\.[^/.]+$/, "").replace(/[^a-zA-Z0-9_-]/g, "_");
+                const safeName = `${Date.now()}_${baseName}.${ext}`;
+                const storageRef = ref(storage, `chat_media/${safeName}`);
+
+                await uploadBytes(storageRef, uploadBlob, { contentType });
+                const mediaUrl = await getDownloadURL(storageRef);
+
+                await addDoc(messagesCol, {
+                    type: isVideo ? "video" : "image",
+                    sender: CURRENT_USER,
+                    mediaUrl,
+                    readBy: [CURRENT_USER],
+                    createdAt: serverTimestamp()
+                });
+            } catch (err) {
+                alert("Error al subir archivo. Verifica las reglas de Firebase Storage.");
+            } finally {
+                uploadStatus.style.display = "none";
+            }
         });
-    } catch (err) {
-        alert("Error al subir archivo. Verifica las reglas de Firebase Storage.");
-    } finally {
-        uploadStatus.style.display = "none";
-    }
-});
 
         // Grabar y enviar nota de voz
         const recordBtn = document.getElementById("record-btn");
@@ -899,195 +951,203 @@ mediaInput.addEventListener("change", async (e) => {
         }
 
         function renderMessages(docsList) {
-    chatContainer.innerHTML = "";
+            chatContainer.innerHTML = "";
 
-    docsList.forEach((item) => {
-        const msg = item.data();
-        const isMine = msg.sender === CURRENT_USER;
-        const readBy = Array.isArray(msg.readBy) ? msg.readBy : [];
-        const isReadByOther = readBy.includes(OTHER_USER);
+            docsList.forEach((item) => {
+                const msg = item.data();
+                const isMine = msg.sender === CURRENT_USER;
+                const readBy = Array.isArray(msg.readBy) ? msg.readBy : [];
+                const isReadByOther = readBy.includes(OTHER_USER);
 
-        const div = document.createElement("div");
-        div.className = `message ${isMine ? "msg-sent" : "msg-received"}`;
+                const reactionsObj = (msg.reactions && typeof msg.reactions === "object") ? msg.reactions : {};
+                const grouped = {};
+                Object.entries(reactionsObj).forEach(([userId, emoji]) => {
+                    if (!emoji) return;
+                    if (!grouped[emoji]) grouped[emoji] = [];
+                    grouped[emoji].push(userId);
+                });
+                const reactionEntries = Object.entries(grouped);
 
-        if (msg.replyTo) {
-            const quoteBox = document.createElement("div");
-            quoteBox.className = "msg-quoted-box";
+                const div = document.createElement("div");
+                div.className = `message ${isMine ? "msg-sent" : "msg-received"}${reactionEntries.length > 0 ? " has-reactions" : ""}`;
 
-            const quoteAuthor = document.createElement("div");
-            quoteAuthor.className = "msg-quoted-author";
-            quoteAuthor.textContent = msg.replyTo.sender === CURRENT_USER ? "Tú" : "Mensaje";
+                if (msg.replyTo) {
+                    const quoteBox = document.createElement("div");
+                    quoteBox.className = "msg-quoted-box";
 
-            const quoteText = document.createElement("div");
-            quoteText.className = "msg-quoted-text";
-            quoteText.textContent = msg.replyTo.preview || "";
+                    const quoteAuthor = document.createElement("div");
+                    quoteAuthor.className = "msg-quoted-author";
+                    quoteAuthor.textContent = msg.replyTo.sender === CURRENT_USER ? "Tú" : "Mensaje";
 
-            quoteBox.appendChild(quoteAuthor);
-            quoteBox.appendChild(quoteText);
-            div.appendChild(quoteBox);
-        }
+                    const quoteText = document.createElement("div");
+                    quoteText.className = "msg-quoted-text";
+                    quoteText.textContent = msg.replyTo.preview || "";
 
-         // Swipe hacia la derecha para responder y pulsación larga para reaccionar
-let startX = 0;
-let startY = 0;
-let deltaX = 0;
-let isSwiping = false;
-let longPressTimer = null;
-let longPressTriggered = false;
+                    quoteBox.appendChild(quoteAuthor);
+                    quoteBox.appendChild(quoteText);
+                    div.appendChild(quoteBox);
+                }
 
-function clearLongPress() {
-    clearTimeout(longPressTimer);
-    longPressTimer = null;
-}
+                // Swipe hacia la derecha para responder y pulsación larga para reaccionar
+                let startX = 0;
+                let startY = 0;
+                let deltaX = 0;
+                let isSwiping = false;
+                let longPressTimer = null;
+                let longPressTriggered = false;
 
-div.addEventListener("touchstart", (e) => {
-    if (e.touches.length !== 1) return;
-    startX = e.touches[0].clientX;
-    startY = e.touches[0].clientY;
-    deltaX = 0;
-    isSwiping = false;
-    longPressTriggered = false;
-    div.style.transition = "none";
+                function clearLongPress() {
+                    clearTimeout(longPressTimer);
+                    longPressTimer = null;
+                }
 
-    clearLongPress();
-    longPressTimer = setTimeout(() => {
-        if (!isSwiping) {
-            longPressTriggered = true;
-            if (navigator.vibrate) navigator.vibrate(25);
-            showReactionPicker(item.id, div);
-        }
-    }, 450);
-}, { passive: true });
+                div.addEventListener("touchstart", (e) => {
+                    if (e.touches.length !== 1) return;
+                    startX = e.touches[0].clientX;
+                    startY = e.touches[0].clientY;
+                    deltaX = 0;
+                    isSwiping = false;
+                    longPressTriggered = false;
+                    div.style.transition = "none";
 
-div.addEventListener("touchmove", (e) => {
-    if (e.touches.length !== 1) return;
-    const dx = e.touches[0].clientX - startX;
-    const dy = e.touches[0].clientY - startY;
+                    clearLongPress();
+                    longPressTimer = setTimeout(() => {
+                        if (!isSwiping) {
+                            longPressTriggered = true;
+                            if (navigator.vibrate) navigator.vibrate(25);
+                            showReactionPicker(item.id, div);
+                        }
+                    }, 450);
+                }, { passive: true });
 
-    if (Math.abs(dx) > 10 || Math.abs(dy) > 10) {
-        clearLongPress();
-    }
+                div.addEventListener("touchmove", (e) => {
+                    if (e.touches.length !== 1) return;
+                    const dx = e.touches[0].clientX - startX;
+                    const dy = e.touches[0].clientY - startY;
 
-    if (!isSwiping && Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) {
-        isSwiping = true;
-    }
-    if (isSwiping && dx > 0) {
-        deltaX = Math.min(dx, 75);
-        div.style.transform = `translateX(${deltaX}px)`;
-    }
-}, { passive: true });
+                    if (Math.abs(dx) > 10 || Math.abs(dy) > 10) {
+                        clearLongPress();
+                    }
 
-div.addEventListener("touchend", (e) => {
-    clearLongPress();
-    div.style.transition = "transform 0.18s ease";
-    div.style.transform = "translateX(0px)";
-    if (longPressTriggered) {
-        e.preventDefault();
-        return;
-    }
-    if (isSwiping && deltaX >= 55) {
-        if (navigator.vibrate) navigator.vibrate(25);
-        setReplyTarget(item.id, msg);
-    }
-});
+                    if (!isSwiping && Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) {
+                        isSwiping = true;
+                    }
+                    if (isSwiping && dx > 0) {
+                        deltaX = Math.min(dx, 75);
+                        div.style.transform = `translateX(${deltaX}px)`;
+                    }
+                }, { passive: true });
 
-div.addEventListener("touchcancel", () => {
-    clearLongPress();
-    div.style.transition = "transform 0.18s ease";
-    div.style.transform = "translateX(0px)";
-});
+                div.addEventListener("touchend", (e) => {
+                    clearLongPress();
+                    div.style.transition = "transform 0.18s ease";
+                    div.style.transform = "translateX(0px)";
+                    if (longPressTriggered) {
+                        e.preventDefault();
+                        return;
+                    }
+                    if (isSwiping && deltaX >= 55) {
+                        if (navigator.vibrate) navigator.vibrate(25);
+                        setReplyTarget(item.id, msg);
+                    }
+                });
 
-div.addEventListener("contextmenu", (e) => {
-    e.preventDefault();
-    showReactionPicker(item.id, div);
-});
+                div.addEventListener("touchcancel", () => {
+                    clearLongPress();
+                    div.style.transition = "transform 0.18s ease";
+                    div.style.transform = "translateX(0px)";
+                });
 
-        if (msg.type === "text") {
-            const textEl = document.createElement("div");
-            textEl.textContent = msg.content || "";
-            div.appendChild(textEl);
-        } else if (msg.type === "image") {
-            const img = document.createElement("img");
-            img.src = msg.mediaUrl;
-            img.className = "msg-media-img";
-            img.loading = "lazy";
-            img.addEventListener("click", () => {
-                document.getElementById("lightbox-img").src = msg.mediaUrl;
-                document.getElementById("lightbox").style.display = "flex";
+                div.addEventListener("contextmenu", (e) => {
+                    e.preventDefault();
+                    showReactionPicker(item.id, div);
+                });
+
+                if (msg.type === "text") {
+                    const textEl = document.createElement("div");
+                    textEl.textContent = msg.content || "";
+                    div.appendChild(textEl);
+                } else if (msg.type === "image") {
+                    const img = document.createElement("img");
+                    img.src = msg.mediaUrl;
+                    img.className = "msg-media-img";
+                    img.loading = "lazy";
+                    img.addEventListener("click", () => {
+                        document.getElementById("lightbox-img").src = msg.mediaUrl;
+                        document.getElementById("lightbox").style.display = "flex";
+                    });
+                    div.appendChild(img);
+                } else if (msg.type === "video") {
+                    const video = document.createElement("video");
+                    video.src = msg.mediaUrl;
+                    video.className = "msg-media-video";
+                    video.controls = true;
+                    video.playsInline = true;
+                    video.preload = "metadata";
+                    div.appendChild(video);
+                } else if (msg.type === "audio") {
+                    const audio = document.createElement("audio");
+                    audio.src = msg.mediaUrl;
+                    audio.className = "msg-media-audio";
+                    audio.controls = true;
+                    audio.preload = "metadata";
+                    div.appendChild(audio);
+                }
+
+                const metaEl = document.createElement("div");
+                metaEl.className = "msg-meta";
+
+                const timeEl = document.createElement("span");
+                timeEl.className = "msg-time";
+                timeEl.textContent = formatTime(msg.createdAt);
+                metaEl.appendChild(timeEl);
+
+                if (isMine) {
+                    const readEl = document.createElement("span");
+                    readEl.className = `msg-read-status ${isReadByOther ? "is-read" : ""}`;
+                    readEl.textContent = isReadByOther ? "✓✓ Leído" : "✓";
+                    metaEl.appendChild(readEl);
+                }
+
+                div.appendChild(metaEl);
+
+                if (reactionEntries.length > 0) {
+                    const reactionsRow = document.createElement("div");
+                    reactionsRow.className = "msg-reactions";
+
+                    reactionEntries.forEach(([emoji, users]) => {
+                        const pill = document.createElement("button");
+                        pill.type = "button";
+                        const iReacted = users.includes(CURRENT_USER);
+                        pill.className = `reaction-pill ${iReacted ? "mine" : ""}`;
+                        pill.title = users.map((u) => (u === CURRENT_USER ? "Tú" : "Otro")).join(", ");
+
+                        const emojiSpan = document.createElement("span");
+                        emojiSpan.textContent = emoji;
+                        pill.appendChild(emojiSpan);
+
+                        if (users.length > 1) {
+                            const countSpan = document.createElement("span");
+                            countSpan.className = "reaction-count";
+                            countSpan.textContent = String(users.length);
+                            pill.appendChild(countSpan);
+                        }
+
+                        pill.addEventListener("click", (ev) => {
+                            ev.stopPropagation();
+                            toggleMessageReaction(item.id, emoji);
+                        });
+                        reactionsRow.appendChild(pill);
+                    });
+
+                    div.appendChild(reactionsRow);
+                }
+
+                chatContainer.appendChild(div);
             });
-            div.appendChild(img);
-        } else if (msg.type === "video") {
-            const video = document.createElement("video");
-            video.src = msg.mediaUrl;
-            video.className = "msg-media-video";
-            video.controls = true;
-            video.playsInline = true;
-            video.preload = "metadata";
-            div.appendChild(video);
-        } else if (msg.type === "audio") {
-            const audio = document.createElement("audio");
-            audio.src = msg.mediaUrl;
-            audio.className = "msg-media-audio";
-            audio.controls = true;
-            audio.preload = "metadata";
-            div.appendChild(audio);
+
+            chatContainer.scrollTop = chatContainer.scrollHeight;
         }
-
-        const metaEl = document.createElement("div");
-        metaEl.className = "msg-meta";
-
-        const timeEl = document.createElement("span");
-        timeEl.className = "msg-time";
-        timeEl.textContent = formatTime(msg.createdAt);
-        metaEl.appendChild(timeEl);
-
-        if (isMine) {
-            const readEl = document.createElement("span");
-            readEl.className = `msg-read-status ${isReadByOther ? "is-read" : ""}`;
-            readEl.textContent = isReadByOther ? "✓✓ Leído" : "✓";
-            metaEl.appendChild(readEl);
-        }
-
-
-        const reactionsObj = (msg.reactions && typeof msg.reactions === "object") ? msg.reactions : {};
-const grouped = {};
-Object.entries(reactionsObj).forEach(([userId, emoji]) => {
-    if (!emoji) return;
-    if (!grouped[emoji]) grouped[emoji] = [];
-    grouped[emoji].push(userId);
-});
-
-const reactionEntries = Object.entries(grouped);
-if (reactionEntries.length > 0) {
-    const reactionsRow = document.createElement("div");
-    reactionsRow.className = "msg-reactions";
-
-    reactionEntries.forEach(([emoji, users]) => {
-        const pill = document.createElement("button");
-        pill.type = "button";
-        const iReacted = users.includes(CURRENT_USER);
-        pill.className = `reaction-pill ${iReacted ? "mine" : ""}`;
-        pill.textContent = users.length > 1 ? `${emoji} ${users.length}` : emoji;
-        pill.title = users.map((u) => (u === CURRENT_USER ? "Tú" : "Otro")).join(", ");
-        pill.addEventListener("click", (ev) => {
-            ev.stopPropagation();
-            toggleMessageReaction(item.id, emoji);
-        });
-        reactionsRow.appendChild(pill);
-    });
-
-    div.appendChild(reactionsRow);
-}
-
-
-
-
-        div.appendChild(metaEl);
-        chatContainer.appendChild(div);
-    });
-
-    chatContainer.scrollTop = chatContainer.scrollHeight;
-}
 
         const q = query(messagesCol, orderBy("createdAt", "asc"));
         onSnapshot(q, (snapshot) => {
@@ -1102,119 +1162,111 @@ if (reactionEntries.length > 0) {
         });
 
         window.addEventListener("pagehide", () => {
-            if (checkDevice()) showBlackGuard();
-        });
-
-        window.addEventListener("pageshow", () => {
-            if (checkDevice()) showBlackGuard();
+            clearTimeout(typingTimeout);
+            setTypingStatus(false);
         });
 
         const replyPreviewBar = document.getElementById("reply-preview-bar");
-const replyPreviewAuthor = document.getElementById("reply-preview-author");
-const replyPreviewText = document.getElementById("reply-preview-text");
-const replyCancelBtn = document.getElementById("reply-cancel-btn");
+        const replyPreviewAuthor = document.getElementById("reply-preview-author");
+        const replyPreviewText = document.getElementById("reply-preview-text");
+        const replyCancelBtn = document.getElementById("reply-cancel-btn");
 
-let replyingTo = null;
+        let replyingTo = null;
 
-function getMessagePreview(msg) {
-    if (msg.type === "text") return msg.content || "";
-    if (msg.type === "image") return "📷 Foto";
-    if (msg.type === "video") return "🎥 Video";
-    if (msg.type === "audio") return "🎤 Nota de voz";
-    return "Mensaje";
-}
+        function getMessagePreview(msg) {
+            if (msg.type === "text") return msg.content || "";
+            if (msg.type === "image") return "📷 Foto";
+            if (msg.type === "video") return "🎥 Video";
+            if (msg.type === "audio") return "🎤 Nota de voz";
+            return "Mensaje";
+        }
 
-function setReplyTarget(docId, msg) {
-    replyingTo = {
-        id: docId,
-        sender: msg.sender,
-        type: msg.type,
-        preview: getMessagePreview(msg).slice(0, 120)
-    };
-    replyPreviewAuthor.textContent = msg.sender === CURRENT_USER ? "Tú" : "Respuesta";
-    replyPreviewText.textContent = replyingTo.preview;
-    replyPreviewBar.style.display = "flex";
-    msgInput.focus();
-}
+        function setReplyTarget(docId, msg) {
+            replyingTo = {
+                id: docId,
+                sender: msg.sender,
+                type: msg.type,
+                preview: getMessagePreview(msg).slice(0, 120)
+            };
+            replyPreviewAuthor.textContent = msg.sender === CURRENT_USER ? "Tú" : "Respuesta";
+            replyPreviewText.textContent = replyingTo.preview;
+            replyPreviewBar.style.display = "flex";
+            msgInput.focus();
+        }
 
-function clearReplyTarget() {
-    replyingTo = null;
-    replyPreviewBar.style.display = "none";
-}
+        function clearReplyTarget() {
+            replyingTo = null;
+            replyPreviewBar.style.display = "none";
+        }
 
-replyCancelBtn.addEventListener("click", clearReplyTarget);
+        replyCancelBtn.addEventListener("click", clearReplyTarget);
 
-const REACTION_EMOJIS = ["❤️", "😂", "😮", "😢", "🙏🏽"];
-const reactionPicker = document.getElementById("reaction-picker");
-let activeReactionDocId = null;
+        const reactionPicker = document.getElementById("reaction-picker");
+        let activeReactionDocId = null;
 
-function hideReactionPicker() {
-    activeReactionDocId = null;
-    reactionPicker.style.display = "none";
-}
+        function hideReactionPicker() {
+            activeReactionDocId = null;
+            reactionPicker.style.display = "none";
+        }
 
-function showReactionPicker(docId, anchorEl) {
-    activeReactionDocId = docId;
-    const rect = anchorEl.getBoundingClientRect();
-    reactionPicker.style.display = "flex";
+        function showReactionPicker(docId, anchorEl) {
+            activeReactionDocId = docId;
+            const rect = anchorEl.getBoundingClientRect();
+            reactionPicker.style.display = "flex";
 
-    const pickerRect = reactionPicker.getBoundingClientRect();
-    const margin = 12;
-    let left = rect.left + (rect.width / 2) - (pickerRect.width / 2);
-    left = Math.max(margin, Math.min(left, window.innerWidth - pickerRect.width - margin));
+            const pickerRect = reactionPicker.getBoundingClientRect();
+            const margin = 12;
+            let left = rect.left + (rect.width / 2) - (pickerRect.width / 2);
+            left = Math.max(margin, Math.min(left, window.innerWidth - pickerRect.width - margin));
 
-    let top = rect.top - pickerRect.height - 8;
-    if (top < margin) {
-        top = Math.min(rect.bottom + 8, window.innerHeight - pickerRect.height - margin);
-    }
+            let top = rect.top - pickerRect.height - 8;
+            if (top < margin) {
+                top = Math.min(rect.bottom + 8, window.innerHeight - pickerRect.height - margin);
+            }
 
-    reactionPicker.style.left = `${left}px`;
-    reactionPicker.style.top = `${top}px`;
-}
+            reactionPicker.style.left = `${left}px`;
+            reactionPicker.style.top = `${top}px`;
+        }
 
-async function toggleMessageReaction(docId, emoji) {
-    const targetDoc = latestDocs.find((d) => d.id === docId);
-    if (!targetDoc) return;
+        async function toggleMessageReaction(docId, emoji) {
+            const targetDoc = latestDocs.find((d) => d.id === docId);
+            if (!targetDoc) return;
 
-    const data = targetDoc.data() || {};
-    const currentReactions = (data.reactions && typeof data.reactions === "object")
-        ? { ...data.reactions }
-        : {};
+            const data = targetDoc.data() || {};
+            const currentReactions = (data.reactions && typeof data.reactions === "object")
+                ? { ...data.reactions }
+                : {};
 
-    if (currentReactions[CURRENT_USER] === emoji) {
-        delete currentReactions[CURRENT_USER];
-    } else {
-        currentReactions[CURRENT_USER] = emoji;
-    }
+            if (currentReactions[CURRENT_USER] === emoji) {
+                delete currentReactions[CURRENT_USER];
+            } else {
+                currentReactions[CURRENT_USER] = emoji;
+            }
 
-    try {
-        await updateDoc(targetDoc.ref, { reactions: currentReactions });
-    } catch {
-        // Evita interrumpir el chat si falla la actualización
-    }
-}
+            try {
+                await updateDoc(targetDoc.ref, { reactions: currentReactions });
+            } catch {
+                // Evita interrumpir el chat si falla la actualización
+            }
+        }
 
-reactionPicker.addEventListener("click", async (e) => {
-    e.stopPropagation();
-    const btn = e.target.closest(".reaction-option");
-    if (!btn || !activeReactionDocId) return;
-    const emoji = btn.getAttribute("data-emoji");
-    const docId = activeReactionDocId;
-    hideReactionPicker();
-    await toggleMessageReaction(docId, emoji);
-});
+        reactionPicker.addEventListener("click", async (e) => {
+            e.stopPropagation();
+            const btn = e.target.closest(".reaction-option");
+            if (!btn || !activeReactionDocId) return;
+            const emoji = btn.getAttribute("data-emoji");
+            const docId = activeReactionDocId;
+            hideReactionPicker();
+            await toggleMessageReaction(docId, emoji);
+        });
 
-document.addEventListener("click", (e) => {
-    if (!reactionPicker.contains(e.target)) {
-        hideReactionPicker();
-    }
-});
+        document.addEventListener("click", (e) => {
+            if (!reactionPicker.contains(e.target)) {
+                hideReactionPicker();
+            }
+        });
 
-chatContainer.addEventListener("scroll", hideReactionPicker, { passive: true });
-
-
-
-
+        chatContainer.addEventListener("scroll", hideReactionPicker, { passive: true });
     </script>
 </body>
 </html>
