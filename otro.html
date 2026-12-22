@@ -150,9 +150,23 @@
             padding-bottom: 16px;
         }
 
+        .message.jump-highlight {
+            animation: jumpHighlight 1.4s ease;
+            box-shadow: 0 0 0 2px rgba(83, 189, 235, 0.85), 0 0 24px rgba(83, 189, 235, 0.35);
+        }
+
         @keyframes fadeIn {
             from { opacity: 0; transform: translateY(5px); }
             to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes jumpHighlight {
+            0% {
+                background-color: rgba(83, 189, 235, 0.28);
+            }
+            100% {
+                background-color: transparent;
+            }
         }
 
         .msg-sent {
@@ -403,6 +417,13 @@
             padding: 6px 9px;
             margin-bottom: 7px;
             font-size: 0.78rem;
+            cursor: pointer;
+            transition: background 0.15s ease, transform 0.12s ease;
+        }
+
+        .msg-quoted-box:active {
+            transform: scale(0.98);
+            background: rgba(255, 255, 255, 0.08);
         }
 
         .msg-quoted-author {
@@ -998,6 +1019,34 @@
 
         const renderedMessages = new Map(); // docId -> { element, signature }
         let shouldForceScrollOnNextSend = false;
+        let highlightTimer = null;
+
+        function jumpToMessage(targetId) {
+            if (!targetId) return;
+
+            const entry = renderedMessages.get(targetId);
+            const targetEl = entry?.element || chatContainer.querySelector(`.message[data-id="${targetId}"]`);
+
+            if (!targetEl) {
+                return;
+            }
+
+            hideReactionPicker();
+            targetEl.scrollIntoView({ behavior: "smooth", block: "center" });
+
+            clearTimeout(highlightTimer);
+            chatContainer.querySelectorAll(".message.jump-highlight").forEach((el) => {
+                el.classList.remove("jump-highlight");
+            });
+
+            // Reinicia la animación aunque ya se haya resaltado antes
+            void targetEl.offsetWidth;
+            targetEl.classList.add("jump-highlight");
+
+            highlightTimer = setTimeout(() => {
+                targetEl.classList.remove("jump-highlight");
+            }, 1450);
+        }
 
         function isNearBottom(threshold = 120) {
             return chatContainer.scrollHeight - chatContainer.scrollTop - chatContainer.clientHeight <= threshold;
@@ -1060,6 +1109,12 @@
 
                 quoteBox.appendChild(quoteAuthor);
                 quoteBox.appendChild(quoteText);
+
+                quoteBox.addEventListener("click", (ev) => {
+                    ev.stopPropagation();
+                    jumpToMessage(msg.replyTo.id);
+                });
+
                 div.appendChild(quoteBox);
             }
 
@@ -1070,6 +1125,7 @@
             let isSwiping = false;
             let longPressTimer = null;
             let longPressTriggered = false;
+            let startedOnQuote = false;
 
             function clearLongPress() {
                 clearTimeout(longPressTimer);
@@ -1078,6 +1134,7 @@
 
             div.addEventListener("touchstart", (e) => {
                 if (e.touches.length !== 1) return;
+                startedOnQuote = Boolean(e.target.closest(".msg-quoted-box"));
                 startX = e.touches[0].clientX;
                 startY = e.touches[0].clientY;
                 deltaX = 0;
@@ -1086,13 +1143,15 @@
                 div.style.transition = "none";
 
                 clearLongPress();
-                longPressTimer = setTimeout(() => {
-                    if (!isSwiping) {
-                        longPressTriggered = true;
-                        if (navigator.vibrate) navigator.vibrate(25);
-                        showReactionPicker(item.id, div);
-                    }
-                }, 450);
+                if (!startedOnQuote) {
+                    longPressTimer = setTimeout(() => {
+                        if (!isSwiping) {
+                            longPressTriggered = true;
+                            if (navigator.vibrate) navigator.vibrate(25);
+                            showReactionPicker(item.id, div);
+                        }
+                    }, 450);
+                }
             }, { passive: true });
 
             div.addEventListener("touchmove", (e) => {
@@ -1125,12 +1184,14 @@
                     if (navigator.vibrate) navigator.vibrate(25);
                     setReplyTarget(item.id, msg);
                 }
+                startedOnQuote = false;
             });
 
             div.addEventListener("touchcancel", () => {
                 clearLongPress();
                 div.style.transition = "transform 0.18s ease";
                 div.style.transform = "translateX(0px)";
+                startedOnQuote = false;
             });
 
             div.addEventListener("contextmenu", (e) => {
@@ -1396,3 +1457,4 @@
     </script>
 </body>
 </html>
+```[cite: 4]
