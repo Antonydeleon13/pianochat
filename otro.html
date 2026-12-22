@@ -109,23 +109,6 @@
             box-shadow: 0 0 10px rgba(63, 185, 80, 0.75);
         }
 
-        .btn-small {
-            background: linear-gradient(180deg, rgba(248, 81, 73, 0.16) 0%, rgba(248, 81, 73, 0.07) 100%);
-            color: #ff7b72;
-            border: 1px solid rgba(248, 81, 73, 0.38);
-            padding: 6px 13px;
-            border-radius: 999px;
-            font-size: 0.78rem;
-            font-weight: 500;
-            cursor: pointer;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
-            transition: transform 0.15s ease, background 0.15s ease;
-        }
-
-        .btn-small:active {
-            transform: scale(0.96);
-        }
-
         #upload-status {
             display: none;
             background: linear-gradient(90deg, rgba(31, 58, 46, 0.92), rgba(22, 48, 38, 0.92));
@@ -190,6 +173,12 @@
             box-shadow:
                 0 6px 16px rgba(0, 0, 0, 0.35),
                 inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        }
+
+        .msg-link {
+            color: #7ee787;
+            text-decoration: underline;
+            word-break: break-all;
         }
 
         .msg-media-img {
@@ -339,21 +328,28 @@
             font-size: 0.68rem;
             color: var(--text-muted);
             text-align: right;
-            margin-top: 5px;
+            margin-top: 4px;
             display: flex;
             justify-content: flex-end;
             align-items: center;
-            gap: 5px;
+            gap: 4px;
         }
 
         .msg-read-status {
-            font-size: 0.68rem;
+            display: inline-flex;
+            align-items: center;
             color: var(--text-muted);
+            line-height: 1;
         }
 
         .msg-read-status.is-read {
-            color: #6ee787;
-            font-weight: 600;
+            color: #53bdeb;
+        }
+
+        .msg-read-status svg {
+            width: 16px;
+            height: 11px;
+            display: block;
         }
 
         .reply-preview-bar {
@@ -528,9 +524,8 @@
         <header>
             <div class="header-title">
                 <span class="status-dot"></span>
-                <span>chat Privado</span>
+                <span>Amor ❤️</span>
             </div>
-            <button class="btn-small" id="exit-btn">Salir</button>
         </header>
 
         <div id="upload-status">Subiendo archivo...</div>
@@ -696,16 +691,6 @@
             markIncomingMessagesAsRead(latestDocs);
         }
         window.addEventListener("resize", checkDevice);
-
-        document.getElementById("exit-btn").addEventListener("click", () => {
-            clearTimeout(typingTimeout);
-            setTypingStatus(false);
-            if (window.history.length > 1) {
-                window.history.back();
-            } else {
-                window.location.href = "about:blank";
-            }
-        });
 
         document.addEventListener("visibilitychange", () => {
             if (document.hidden) {
@@ -943,6 +928,50 @@
         });
 
         // Renderizado incremental del historial en tiempo real
+        function appendLinkedText(container, text) {
+            const urlRegex = /(https?:\/\/[^\s<]+)/g;
+            let lastIndex = 0;
+
+            for (const match of text.matchAll(urlRegex)) {
+                const rawUrl = match[0];
+                const index = match.index ?? 0;
+
+                if (index > lastIndex) {
+                    container.appendChild(document.createTextNode(text.slice(lastIndex, index)));
+                }
+
+                const cleanUrl = rawUrl.replace(/[.,!?;:)\]]+$/, "");
+                const trailing = rawUrl.slice(cleanUrl.length);
+
+                try {
+                    const parsed = new URL(cleanUrl);
+                    if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+                        const a = document.createElement("a");
+                        a.href = parsed.href;
+                        a.textContent = cleanUrl;
+                        a.className = "msg-link";
+                        a.target = "_blank";
+                        a.rel = "noopener noreferrer";
+                        a.addEventListener("click", (ev) => ev.stopPropagation());
+                        container.appendChild(a);
+                    } else {
+                        container.appendChild(document.createTextNode(rawUrl));
+                    }
+                } catch {
+                    container.appendChild(document.createTextNode(rawUrl));
+                }
+
+                if (trailing) {
+                    container.appendChild(document.createTextNode(trailing));
+                }
+                lastIndex = index + rawUrl.length;
+            }
+
+            if (lastIndex < text.length) {
+                container.appendChild(document.createTextNode(text.slice(lastIndex)));
+            }
+        }
+
         function formatTime(ts) {
             if (!ts || !ts.toDate) return "";
             const d = ts.toDate();
@@ -1111,7 +1140,7 @@
 
             if (msg.type === "text") {
                 const textEl = document.createElement("div");
-                textEl.textContent = msg.content || "";
+                appendLinkedText(textEl, msg.content || "");
                 div.appendChild(textEl);
             } else if (msg.type === "image") {
                 const img = document.createElement("img");
@@ -1151,7 +1180,10 @@
             if (isMine) {
                 const readEl = document.createElement("span");
                 readEl.className = `msg-read-status ${isReadByOther ? "is-read" : ""}`;
-                readEl.textContent = isReadByOther ? "✓✓ Leído" : "✓";
+                readEl.title = isReadByOther ? "Leído" : "Enviado";
+                readEl.innerHTML = isReadByOther
+                    ? `<svg viewBox="0 0 16 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 6.2L4.2 9.4L10.3 2.2"/><path d="M5.6 6.2L8.8 9.4L14.9 2.2"/></svg>`
+                    : `<svg viewBox="0 0 16 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 6.2L6.4 9.4L12.5 2.2"/></svg>`;
                 metaEl.appendChild(readEl);
             }
 
