@@ -360,25 +360,32 @@
             background: linear-gradient(180deg, transparent 0%, rgba(15, 22, 32, 0.85) 100%);
         }
 
-        .msg-meta {
+       .msg-meta {
             font-size: 0.68rem;
             color: var(--text-muted);
             text-align: right;
-            margin-top: 5px;
+            margin-top: 4px;
             display: flex;
             justify-content: flex-end;
             align-items: center;
-            gap: 5px;
+            gap: 4px;
         }
 
         .msg-read-status {
-            font-size: 0.68rem;
+            display: inline-flex;
+            align-items: center;
             color: var(--text-muted);
+            line-height: 1;
         }
 
         .msg-read-status.is-read {
-            color: #6ee787;
-            font-weight: 600;
+            color: #53bdeb;
+        }
+
+        .msg-read-status svg {
+            width: 16px;
+            height: 11px;
+            display: block;
         }
 
         .reply-preview-bar {
@@ -533,6 +540,12 @@
         .reaction-pill.mine .reaction-count {
             color: #9be9a8;
         }
+
+        .msg-link {
+    color: #7ee787;
+    text-decoration: underline;
+    word-break: break-all;
+}
     </style>
 </head>
 <body>
@@ -991,6 +1004,52 @@
             }
         });
 
+
+        function appendLinkedText(container, text) {
+    const urlRegex = /(https?:\/\/[^\s<]+)/g;
+    let lastIndex = 0;
+
+    for (const match of text.matchAll(urlRegex)) {
+        const rawUrl = match[0];
+        const index = match.index ?? 0;
+
+        if (index > lastIndex) {
+            container.appendChild(document.createTextNode(text.slice(lastIndex, index)));
+        }
+
+        // Quita puntuación final pegada al enlace
+        const cleanUrl = rawUrl.replace(/[.,!?;:)\]]+$/, "");
+        const trailing = rawUrl.slice(cleanUrl.length);
+
+        try {
+            const parsed = new URL(cleanUrl);
+            if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+                const a = document.createElement("a");
+                a.href = parsed.href;
+                a.textContent = cleanUrl;
+                a.className = "msg-link";
+                a.target = "_blank";
+                a.rel = "noopener noreferrer";
+                a.addEventListener("click", (ev) => ev.stopPropagation());
+                container.appendChild(a);
+            } else {
+                container.appendChild(document.createTextNode(rawUrl));
+            }
+        } catch {
+            container.appendChild(document.createTextNode(rawUrl));
+        }
+
+        if (trailing) {
+            container.appendChild(document.createTextNode(trailing));
+        }
+        lastIndex = index + rawUrl.length;
+    }
+
+    if (lastIndex < text.length) {
+        container.appendChild(document.createTextNode(text.slice(lastIndex)));
+    }
+}
+
         // Renderizado del historial completo en tiempo real
         function formatTime(ts) {
             if (!ts || !ts.toDate) return "";
@@ -1160,7 +1219,7 @@
 
             if (msg.type === "text") {
                 const textEl = document.createElement("div");
-                textEl.textContent = msg.content || "";
+                appendLinkedText(textEl, msg.content || "");
                 div.appendChild(textEl);
             } else if (msg.type === "image") {
                 const img = document.createElement("img");
@@ -1200,7 +1259,10 @@
             if (isMine) {
                 const readEl = document.createElement("span");
                 readEl.className = `msg-read-status ${isReadByOther ? "is-read" : ""}`;
-                readEl.textContent = isReadByOther ? "✓✓ Leído" : "✓";
+                readEl.title = isReadByOther ? "Leído" : "Enviado";
+                readEl.innerHTML = isReadByOther
+                    ? `<svg viewBox="0 0 16 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 6.2L4.2 9.4L10.3 2.2"/><path d="M5.6 6.2L8.8 9.4L14.9 2.2"/></svg>`
+                    : `<svg viewBox="0 0 16 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 6.2L6.4 9.4L12.5 2.2"/></svg>`;
                 metaEl.appendChild(readEl);
             }
 
