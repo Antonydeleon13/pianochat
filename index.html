@@ -191,9 +191,23 @@
             padding-bottom: 16px;
         }
 
+        .message.jump-highlight {
+            animation: jumpHighlight 1.4s ease;
+            box-shadow: 0 0 0 2px rgba(83, 189, 235, 0.85), 0 0 24px rgba(83, 189, 235, 0.35);
+        }
+
         @keyframes fadeIn {
             from { opacity: 0; transform: translateY(5px); }
             to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes jumpHighlight {
+            0% {
+                background-color: rgba(83, 189, 235, 0.28);
+            }
+            100% {
+                background-color: transparent;
+            }
         }
 
         .msg-sent {
@@ -360,7 +374,7 @@
             background: linear-gradient(180deg, transparent 0%, rgba(15, 22, 32, 0.85) 100%);
         }
 
-       .msg-meta {
+        .msg-meta {
             font-size: 0.68rem;
             color: var(--text-muted);
             text-align: right;
@@ -439,6 +453,13 @@
             padding: 6px 9px;
             margin-bottom: 7px;
             font-size: 0.78rem;
+            cursor: pointer;
+            transition: background 0.15s ease, transform 0.12s ease;
+        }
+
+        .msg-quoted-box:active {
+            transform: scale(0.98);
+            background: rgba(255, 255, 255, 0.08);
         }
 
         .msg-quoted-author {
@@ -542,10 +563,10 @@
         }
 
         .msg-link {
-    color: #7ee787;
-    text-decoration: underline;
-    word-break: break-all;
-}
+            color: #7ee787;
+            text-decoration: underline;
+            word-break: break-all;
+        }
     </style>
 </head>
 <body>
@@ -1004,51 +1025,50 @@
             }
         });
 
-
         function appendLinkedText(container, text) {
-    const urlRegex = /(https?:\/\/[^\s<]+)/g;
-    let lastIndex = 0;
+            const urlRegex = /(https?:\/\/[^\s<]+)/g;
+            let lastIndex = 0;
 
-    for (const match of text.matchAll(urlRegex)) {
-        const rawUrl = match[0];
-        const index = match.index ?? 0;
+            for (const match of text.matchAll(urlRegex)) {
+                const rawUrl = match[0];
+                const index = match.index ?? 0;
 
-        if (index > lastIndex) {
-            container.appendChild(document.createTextNode(text.slice(lastIndex, index)));
-        }
+                if (index > lastIndex) {
+                    container.appendChild(document.createTextNode(text.slice(lastIndex, index)));
+                }
 
-        // Quita puntuación final pegada al enlace
-        const cleanUrl = rawUrl.replace(/[.,!?;:)\]]+$/, "");
-        const trailing = rawUrl.slice(cleanUrl.length);
+                // Quita puntuación final pegada al enlace
+                const cleanUrl = rawUrl.replace(/[.,!?;:)\]]+$/, "");
+                const trailing = rawUrl.slice(cleanUrl.length);
 
-        try {
-            const parsed = new URL(cleanUrl);
-            if (parsed.protocol === "http:" || parsed.protocol === "https:") {
-                const a = document.createElement("a");
-                a.href = parsed.href;
-                a.textContent = cleanUrl;
-                a.className = "msg-link";
-                a.target = "_blank";
-                a.rel = "noopener noreferrer";
-                a.addEventListener("click", (ev) => ev.stopPropagation());
-                container.appendChild(a);
-            } else {
-                container.appendChild(document.createTextNode(rawUrl));
+                try {
+                    const parsed = new URL(cleanUrl);
+                    if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+                        const a = document.createElement("a");
+                        a.href = parsed.href;
+                        a.textContent = cleanUrl;
+                        a.className = "msg-link";
+                        a.target = "_blank";
+                        a.rel = "noopener noreferrer";
+                        a.addEventListener("click", (ev) => ev.stopPropagation());
+                        container.appendChild(a);
+                    } else {
+                        container.appendChild(document.createTextNode(rawUrl));
+                    }
+                } catch {
+                    container.appendChild(document.createTextNode(rawUrl));
+                }
+
+                if (trailing) {
+                    container.appendChild(document.createTextNode(trailing));
+                }
+                lastIndex = index + rawUrl.length;
             }
-        } catch {
-            container.appendChild(document.createTextNode(rawUrl));
-        }
 
-        if (trailing) {
-            container.appendChild(document.createTextNode(trailing));
+            if (lastIndex < text.length) {
+                container.appendChild(document.createTextNode(text.slice(lastIndex)));
+            }
         }
-        lastIndex = index + rawUrl.length;
-    }
-
-    if (lastIndex < text.length) {
-        container.appendChild(document.createTextNode(text.slice(lastIndex)));
-    }
-}
 
         // Renderizado del historial completo en tiempo real
         function formatTime(ts) {
@@ -1077,6 +1097,34 @@
 
         const renderedMessages = new Map(); // docId -> { element, signature }
         let shouldForceScrollOnNextSend = false;
+        let highlightTimer = null;
+
+        function jumpToMessage(targetId) {
+            if (!targetId) return;
+
+            const entry = renderedMessages.get(targetId);
+            const targetEl = entry?.element || chatContainer.querySelector(`.message[data-id="${targetId}"]`);
+
+            if (!targetEl) {
+                return;
+            }
+
+            hideReactionPicker();
+            targetEl.scrollIntoView({ behavior: "smooth", block: "center" });
+
+            clearTimeout(highlightTimer);
+            chatContainer.querySelectorAll(".message.jump-highlight").forEach((el) => {
+                el.classList.remove("jump-highlight");
+            });
+
+            // Reinicia la animación aunque ya se haya resaltado antes
+            void targetEl.offsetWidth;
+            targetEl.classList.add("jump-highlight");
+
+            highlightTimer = setTimeout(() => {
+                targetEl.classList.remove("jump-highlight");
+            }, 1450);
+        }
 
         function isNearBottom(threshold = 120) {
             return chatContainer.scrollHeight - chatContainer.scrollTop - chatContainer.clientHeight <= threshold;
@@ -1139,6 +1187,12 @@
 
                 quoteBox.appendChild(quoteAuthor);
                 quoteBox.appendChild(quoteText);
+
+                quoteBox.addEventListener("click", (ev) => {
+                    ev.stopPropagation();
+                    jumpToMessage(msg.replyTo.id);
+                });
+
                 div.appendChild(quoteBox);
             }
 
@@ -1149,6 +1203,7 @@
             let isSwiping = false;
             let longPressTimer = null;
             let longPressTriggered = false;
+            let startedOnQuote = false;
 
             function clearLongPress() {
                 clearTimeout(longPressTimer);
@@ -1157,6 +1212,7 @@
 
             div.addEventListener("touchstart", (e) => {
                 if (e.touches.length !== 1) return;
+                startedOnQuote = Boolean(e.target.closest(".msg-quoted-box"));
                 startX = e.touches[0].clientX;
                 startY = e.touches[0].clientY;
                 deltaX = 0;
@@ -1165,13 +1221,15 @@
                 div.style.transition = "none";
 
                 clearLongPress();
-                longPressTimer = setTimeout(() => {
-                    if (!isSwiping) {
-                        longPressTriggered = true;
-                        if (navigator.vibrate) navigator.vibrate(25);
-                        showReactionPicker(item.id, div);
-                    }
-                }, 450);
+                if (!startedOnQuote) {
+                    longPressTimer = setTimeout(() => {
+                        if (!isSwiping) {
+                            longPressTriggered = true;
+                            if (navigator.vibrate) navigator.vibrate(25);
+                            showReactionPicker(item.id, div);
+                        }
+                    }, 450);
+                }
             }, { passive: true });
 
             div.addEventListener("touchmove", (e) => {
@@ -1204,12 +1262,14 @@
                     if (navigator.vibrate) navigator.vibrate(25);
                     setReplyTarget(item.id, msg);
                 }
+                startedOnQuote = false;
             });
 
             div.addEventListener("touchcancel", () => {
                 clearLongPress();
                 div.style.transition = "transform 0.18s ease";
                 div.style.transform = "translateX(0px)";
+                startedOnQuote = false;
             });
 
             div.addEventListener("contextmenu", (e) => {
