@@ -69,9 +69,21 @@
             margin-bottom: 8px;
         }
 
+        /* --- PANTALLA NEGRA DE BLOQUEO --- */
+        #decoy-screen {
+            position: fixed;
+            inset: 0;
+            background-color: #000000;
+            z-index: 2000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
         /* --- INTERFAZ DEL CHAT --- */
         #app-container {
-            display: flex;
+            display: none;
             flex-direction: column;
             width: 100%;
             height: 100dvh;
@@ -535,6 +547,9 @@
         <p>Este contenido no está disponible en este dispositivo.</p>
     </div>
 
+    <!-- PANTALLA NEGRA -->
+    <div id="decoy-screen"></div>
+
     <!-- VISOR DE FOTOS -->
     <div id="lightbox" onclick="this.style.display='none'">
         <img id="lightbox-img" src="" alt="Vista previa">
@@ -670,12 +685,14 @@
 
             if (!isMobileUA && !isSmallScreen && !isTouchDevice) {
                 document.getElementById("pc-block-screen").style.display = "flex";
+                document.getElementById("decoy-screen").style.display = "none";
                 document.getElementById("app-container").style.display = "none";
                 return false;
             }
             return true;
         }
 
+        const decoyScreen = document.getElementById("decoy-screen");
         const appContainer = document.getElementById("app-container");
         const chatContainer = document.getElementById("chat-messages");
         const uploadStatus = document.getElementById("upload-status");
@@ -704,19 +721,50 @@
         }
 
         function isChatVisible() {
-            return appContainer.style.display !== "none" && !document.hidden;
+            return appContainer.style.display === "flex" && !document.hidden;
+        }
+
+        function showDecoy() {
+            if (!checkDevice()) return;
+            clearTimeout(typingTimeout);
+            setTypingStatus(false);
+            appContainer.style.display = "none";
+            decoyScreen.style.display = "flex";
+        }
+
+        function openChat() {
+            if (!checkDevice()) return;
+            decoyScreen.style.display = "none";
+            appContainer.style.display = "flex";
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+            markIncomingMessagesAsRead(latestDocs);
         }
 
         if (checkDevice()) {
-            appContainer.style.display = "flex";
-            markIncomingMessagesAsRead(latestDocs);
+            showDecoy();
         }
         window.addEventListener("resize", checkDevice);
 
+        // 3 toques en la pantalla negra para abrir el chat
+        let tapCount = 0;
+        let tapTimer = null;
+
+        decoyScreen.addEventListener("click", () => {
+            tapCount++;
+            clearTimeout(tapTimer);
+            if (tapCount >= 3) {
+                tapCount = 0;
+                openChat();
+            } else {
+                tapTimer = setTimeout(() => {
+                    tapCount = 0;
+                }, 900);
+            }
+        });
+
         document.addEventListener("visibilitychange", () => {
-            if (document.hidden) {
-                clearTimeout(typingTimeout);
-                setTypingStatus(false);
+            if (document.hidden && checkDevice()) {
+                showDecoy();
             } else if (isChatVisible()) {
                 markIncomingMessagesAsRead(latestDocs);
             }
@@ -1351,6 +1399,11 @@
         window.addEventListener("pagehide", () => {
             clearTimeout(typingTimeout);
             setTypingStatus(false);
+            if (checkDevice()) showDecoy();
+        });
+
+        window.addEventListener("pageshow", () => {
+            if (checkDevice()) showDecoy();
         });
 
         const replyPreviewBar = document.getElementById("reply-preview-bar");
